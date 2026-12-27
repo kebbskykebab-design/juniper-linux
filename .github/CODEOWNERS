@@ -1,0 +1,9 @@
+# Both named owners must have Write access before this file is merged.
+# GitHub requires one eligible code-owner review, not both owners' reviews.
+# Governance requires Josef's explicit approval for every non-Josef PR;
+# only Josef may merge via the separate owner-only main ruleset.
+* @kebbskykebab-design @spopslop1-debug
+/.github/ @kebbskykebab-design @spopslop1-debug
+/AGENTS.md @kebbskykebab-design @spopslop1-debug
+/GOVERNANCE.md @kebbskykebab-design @spopslop1-debug
+/SECURITY.md @kebbskykebab-design @spopslop1-debug
