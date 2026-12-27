@@ -1,0 +1,164 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stage the same offline package payload for build-image and build-installer.
+set -euo pipefail
+umask 077
+usage() {
+    echo "Usage: $0 [--reviewed-seed-delta MANIFEST] CACHE SIGNED_REPO VOID_ISO NEW_PAYLOAD cli|xfce" >&2
+    exit 2
+}
+seed_delta=
+if [[ ${1:-} == --reviewed-seed-delta ]]; then
+    [[ $# == 7 && -n $2 ]] || usage
+    seed_delta=$2
+    shift 2
+fi
+[[ $# == 5 ]] || usage
+project=$(cd "$(dirname "$0")/.." && pwd)
+cache=$(realpath -e -- "$1")
+repo=$(realpath -e -- "$2")
+iso=$(realpath -e -- "$3")
+payload=$(realpath -m -- "$4")
+locks=("$project/bootstrap/x86_64.sha256")
+case "$5" in
+    cli) ;;
+    xfce) locks+=("$project/bootstrap/xfce-x86_64.sha256") ;;
+    *) echo "Expected cli or xfce profile" >&2; exit 2 ;;
+esac
+
+printf '%s  %s\n' 0f7439f500740f62dd18972cae448cec7d8a85032c7eb8f1bf946100d9a92161 "$iso" | sha256sum -c -
+if [[ -n $seed_delta ]]; then
+    seed_temp=$(mktemp -d -- "$(dirname "$payload")/.juniper-seed.XXXXXXXX")
+    trap 'rm -rf -- "$seed_temp"' EXIT
+    python3 -B "$project/bootstrap/verify-seed-delta.py" "$cache" "$seed_delta" "$seed_temp/locks"
+    for i in "${!locks[@]}"; do
+        locks[$i]="$seed_temp/locks/${locks[$i]##*/}"
+    done
+fi
+(cd "$cache/packages" && sha256sum --quiet --strict -c "${locks[@]}")
+static="$cache/xbps-static-static-0.60.4_1.x86_64-musl.tar.xz"
+printf '%s  %s\n' 603b3c55e9cabd5af79b461b929b14e1556a443c97b5714d188681c2172d9e28 "$static" | sha256sum -c -
+mkdir -- "$payload"
+mkdir -- "$payload/seed" "$payload/tools"
+bsdtar xf "$static" -C "$payload/tools"
+# XBPS treats file repositories as local. Stage only the signed snapshot files.
+python3 - "$repo" "$payload" <<'PY'
+from pathlib import Path
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+repo, payload = map(Path, sys.argv[1:])
+snapshot, keys = repo / "r1", repo / "keys"
+for directory in (snapshot, keys):
+    if directory.is_symlink() or not directory.is_dir():
+        sys.exit(f"Expected a regular directory at {directory}")
+
+packages = sorted(snapshot.glob("*.xbps"))
+index = snapshot / "x86_64-repodata"
+files = {index, *packages, *(pkg.with_suffix(".xbps.sig2") for pkg in packages)}
+if not packages or set(snapshot.iterdir()) != files or any(p.is_symlink() or not p.is_file() for p in files):
+    sys.exit("Expected only regular snapshot files: x86_64-repodata and paired XBPS archives and signatures.")
+public_keys = list(keys.iterdir())
+if (len(public_keys) != 1 or public_keys[0].is_symlink() or not public_keys[0].is_file()
+        or not re.fullmatch(r"(?:[0-9a-f]{2}:){15}[0-9a-f]{2}\.plist", public_keys[0].name)):
+    sys.exit("Expected a single regular XBPS public-key plist.")
+key = public_keys[0]
+key_data = key.read_bytes()
+public = plistlib.loads(key_data)["public-key"]
+if not public.startswith(b"-----BEGIN PUBLIC KEY-----\n"):
+    sys.exit("Expected a PEM public key in the XBPS signer metadata.")
+
+staged = payload / "juniper"
+staged.mkdir()
+for file in sorted(files):
+    shutil.copyfile(file, staged / file.name)
+index_meta = subprocess.check_output(["bsdtar", "-xOqf", staged / index.name, "index-meta.plist"])
+if index_meta != key_data:
+    sys.exit("The XBPS public-key plist differs from the snapshot signer metadata.")
+listing = subprocess.check_output([
+    payload / "tools/usr/bin/xbps-query", "-i", f"--repository={staged}", "-vL",
+], env={**os.environ, "XBPS_ARCH": "x86_64", "LC_ALL": "C"}, text=True)
+fingerprints = re.findall(r"(?m)^\s*[0-9]+ ((?:[0-9a-f]{2}:){15}[0-9a-f]{2})$", listing)
+if fingerprints != [key.stem]:
+    sys.exit("The XBPS public-key filename does not match the repository fingerprint.")
+
+with tempfile.NamedTemporaryFile() as public_key:
+    public_key.write(public)
+    public_key.flush()
+    for archive in packages:
+        package = staged / archive.name
+        subprocess.run(["openssl", "dgst", "-sha256", "-verify", public_key.name,
+                        "-signature", package.with_suffix(".xbps.sig2"), package], check=True)
+(payload / "keys").mkdir()
+(payload / "keys" / key.name).write_bytes(key_data)
+PY
+
+query=("$payload/tools/usr/bin/xbps-query" -i -R --repository="$payload/juniper" -p pkgver)
+if ! grub=$(XBPS_ARCH=x86_64 "${query[@]}" grub) || [[ ! -f "$payload/juniper/$grub.x86_64.xbps" ]]; then
+    echo 'The signed Juniper snapshot is missing the GRUB base package (grub).' >&2
+    exit 1
+fi
+
+seed_grub_efi=
+if grub_efi=$(XBPS_ARCH=x86_64 "${query[@]}" grub-x86_64-efi); then
+    if [[ ! -f "$payload/juniper/$grub_efi.x86_64.xbps" ]]; then
+        printf 'The signed Juniper snapshot is missing the GRUB EFI archive %s.x86_64.xbps.\n' "$grub_efi" >&2
+        exit 1
+    fi
+    if [[ ${grub#grub-} != "${grub_efi#grub-x86_64-efi-}" ]]; then
+        echo 'The signed Juniper snapshot has mismatched GRUB utilities and EFI modules.' >&2
+        exit 1
+    fi
+else
+    # The pinned xbps-query reports a missing package with status 2.
+    if [[ $? != 2 ]]; then
+        echo 'Could not query the GRUB EFI package in the signed Juniper snapshot.' >&2
+        exit 1
+    fi
+    if [[ $grub != grub-2.12_3 ]]; then
+        printf 'The signed Juniper snapshot is missing grub-x86_64-efi for %s.\n' "$grub" >&2
+        exit 1
+    fi
+    seed_grub_efi=grub-x86_64-efi-2.12_2.x86_64.xbps
+    if ! awk -v archive="$seed_grub_efi" '$2 == archive { found=1 } END { exit !found }' "${locks[0]}"; then
+        printf 'The legacy %s snapshot requires %s in the CLI lock.\n' "$grub" "$seed_grub_efi" >&2
+        exit 1
+    fi
+fi
+
+. "$project/rootfs/etc/os-release"
+if ! release=$(XBPS_ARCH=x86_64 "${query[@]}" juniper-release) ||
+    [[ $release != "juniper-release-${VERSION_ID}_"* ]]; then
+    printf 'Expected a Juniper Linux %s snapshot, found %s\n' "$VERSION_ID" "${release:-no juniper-release}" >&2
+    exit 1
+fi
+if ! bsdtar -xOqf "$payload/juniper/$release.noarch.xbps" ./usr/share/juniper/version |
+    cmp -s -- "$project/rootfs/usr/share/juniper/version" -; then
+    echo 'The signed juniper-release package has the wrong version file.' >&2
+    exit 1
+fi
+if ! base_files=$(XBPS_ARCH=x86_64 "${query[@]}" juniper-base-files) ||
+    ! bsdtar -xOqf "$payload/juniper/$base_files.x86_64.xbps" ./usr/lib/os-release |
+        cmp -s -- "$project/rootfs/etc/os-release" -; then
+    echo 'The signed juniper-base-files package has the wrong os-release identity.' >&2
+    exit 1
+fi
+
+while read -r hash file; do
+    # These owners come from the signed Juniper snapshot.
+    case "$file" in base-files-*|runit-void-[0-9]*|efibootmgr-[0-9]*|grub-[0-9]*) continue ;; esac
+    if [[ $file == grub-x86_64-efi-* && $file != "$seed_grub_efi" ]]; then continue; fi
+    cp --reflink=auto -- "$cache/packages/$file" "$payload/seed/"
+done < <(cat "${locks[@]}")
+XBPS_ARCH=x86_64 "$payload/tools/usr/bin/xbps-rindex" -a "$payload"/seed/*.xbps
+
+cp -- "$project/scripts/provision-guest" "$project/bootstrap/roots" "$payload/"
+cp -- "$project/rootfs/etc/os-release" "$project/rootfs/etc/hostname" \
+    "$project/rootfs/usr/share/juniper/logo.txt" "$payload/"
+python3 -B "$project/scripts/stage-account-names.py" "$payload" "$5"

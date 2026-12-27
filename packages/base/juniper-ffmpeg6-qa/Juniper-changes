@@ -1,0 +1,8 @@
+Juniper Linux 0.4 private QA, 27 December 2026
+
+This FFmpeg 6.1.7 build uses the Void ffmpeg6 recipe from the pinned shared
+build tree. Juniper enabled JPEG XL with the locked development package,
+adapted context for the Void AV1 VA-API patch, and retained the Void VA-API,
+V4L2 and Qt compatibility changes. The signed release already contains the
+other applicable changes. The build excludes FDK AAC and the nonfree option.
+See COPYING.GPLv3, LICENSE.md and CREDITS.

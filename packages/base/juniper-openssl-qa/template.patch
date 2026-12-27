@@ -1,0 +1,26 @@
+--- a/template
++++ b/template
+@@ -5 +5,4 @@
+-revision=1
++revision=2
++# AF_ALG runs separately on the pinned target kernel after packaging.
++make_check_args="TESTS=-test_afalg HARNESS_JOBS=4"
++patch_args="-Np1 -F0"
+@@ -20,0 +24 @@
++depends="libcrypto3>=3.5.10_2 libssl3>=3.5.10_2"
+@@ -49,0 +54,4 @@
++post_patch() {
++	sha256sum --strict -c "$FILESDIR/patched.sha256"
++}
++
+@@ -58,0 +67,4 @@
++	for component in openssl libssl3 libcrypto3; do
++		vinstall LICENSE.txt 644 "usr/share/licenses/$component"
++		vinstall "$FILESDIR/JUNIPER-CHANGES" 644 "usr/share/licenses/$component"
++	done
+@@ -66,0 +79 @@
++		vmove usr/share/licenses/libcrypto3
+@@ -72,0 +86 @@
++	depends="libcrypto3>=3.5.10_2"
+@@ -74,0 +89 @@
++		vmove usr/share/licenses/libssl3

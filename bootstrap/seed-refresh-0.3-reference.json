@@ -1,0 +1,120 @@
+{
+  "packages": [
+    {
+      "archive": "linux6.12-6.12.120_1.x86_64.xbps",
+      "baseline_sha256": "23f3e1cabdff3b02d6ba4bae8c3670d748062afe345041664d84146c1c5401bb",
+      "license": "GPL-2.0-only",
+      "lock": "x86_64.sha256",
+      "pkgver": "linux6.12-6.12.120_1",
+      "replaced": "linux6.12-6.12.119_1",
+      "sha256": "061c277fe61a4e1b7d8e14b5e6c5bed565b1b25907b7a035d69ff32cd51b06ad",
+      "signature_sha256": "1d52386b0cb8d8a0bd9e4896fec38564a3d02e1b9e330cb1946b00467bd07e89",
+      "source-revisions": "linux6.12:d4691b0cac3",
+      "url": "https://repo-default.voidlinux.org/current/linux6.12-6.12.120_1.x86_64.xbps"
+    },
+    {
+      "archive": "openssl-3.5.10_1.x86_64.xbps",
+      "baseline_sha256": "c0b1a2735976f1407dc4e34df642d582e64717d1cc3d0b8d6022c2192fb12cc7",
+      "license": "Apache-2.0",
+      "lock": "x86_64.sha256",
+      "pkgver": "openssl-3.5.10_1",
+      "replaced": "openssl-3.6.5_1",
+      "reverts": [
+        "3.6.2_1",
+        "3.6.3_1",
+        "3.6.4_1",
+        "3.6.5_1"
+      ],
+      "run_depends": [
+        "glibc>=2.41_1",
+        "libcrypto3>=3.5.10_1",
+        "libssl3>=3.5.10_1"
+      ],
+      "sha256": "0ecf27f8d08747ef7f315ceb7c84804880dda8b13f11e0d38a1e743efae30484",
+      "signature_sha256": "d163eb235c2a920a80a603d939152ddf29fee05a1419fd8bcb8013a10b23ef89",
+      "source-revisions": "openssl:7150e0d9331",
+      "url": "https://repo-default.voidlinux.org/current/openssl-3.5.10_1.x86_64.xbps"
+    },
+    {
+      "archive": "libssl3-3.5.10_1.x86_64.xbps",
+      "baseline_sha256": "12a00690cd93d168e4f7554adf3e4e874119660fda4783418f229e560060d87b",
+      "license": "Apache-2.0",
+      "lock": "x86_64.sha256",
+      "pkgver": "libssl3-3.5.10_1",
+      "replaced": "libssl3-3.6.5_1",
+      "reverts": [
+        "3.6.2_1",
+        "3.6.3_1",
+        "3.6.4_1",
+        "3.6.5_1"
+      ],
+      "run_depends": [
+        "glibc>=2.41_1",
+        "libcrypto3>=3.5.10_1"
+      ],
+      "sha256": "45d7c086800470097c7041fdbed188bde4228e8d65be2fb4a4909c477d77c469",
+      "signature_sha256": "db67edd489d9bd2aebc801b2d4d8cc6130dabbb3202735c0486b406a4e814272",
+      "source-revisions": "openssl:7150e0d9331",
+      "url": "https://repo-default.voidlinux.org/current/libssl3-3.5.10_1.x86_64.xbps"
+    },
+    {
+      "archive": "libcrypto3-3.5.10_1.x86_64.xbps",
+      "baseline_sha256": "44bc1b56df9228cc08b3702993ce019b62c32e70f84d79340add083ee80c116e",
+      "license": "Apache-2.0",
+      "lock": "x86_64.sha256",
+      "pkgver": "libcrypto3-3.5.10_1",
+      "replaced": "libcrypto3-3.6.5_1",
+      "reverts": [
+        "3.6.2_1",
+        "3.6.3_1",
+        "3.6.4_1",
+        "3.6.5_1"
+      ],
+      "run_depends": [
+        "glibc>=2.41_1"
+      ],
+      "sha256": "01c63668792eb34c9dfb5c91d4aed0b35663c1511a14c6aa0ccd2822aecd28dc",
+      "signature_sha256": "468cbc010ddbd6f07a389264b599d48c4774e49121d47bb85ddd675d8123385f",
+      "source-revisions": "openssl:7150e0d9331",
+      "url": "https://repo-default.voidlinux.org/current/libcrypto3-3.5.10_1.x86_64.xbps"
+    },
+    {
+      "archive": "libfontenc-1.1.10_1.x86_64.xbps",
+      "baseline_sha256": "35b6f0da9167ccd2ec8de82e744ab0ee3abbbf37bd33b43a2c102ba18f8b2443",
+      "license": "MIT",
+      "lock": "xfce-x86_64.sha256",
+      "pkgver": "libfontenc-1.1.10_1",
+      "replaced": "libfontenc-1.1.9_1",
+      "run_depends": [
+        "glibc>=2.41_1",
+        "zlib>=1.2.3_1"
+      ],
+      "sha256": "6a6b635e081bb24f10c7408f79c37129cdbe9a50d38bb84f53992db7aaf0bd7f",
+      "signature_sha256": "dd91f9d015f751802146ecb7805dd2e30ca6a7af2e6c8c4363f3ce8d0abcf0d1",
+      "source-revisions": "libfontenc:e2d22dc920f",
+      "url": "https://repo-default.voidlinux.org/current/libfontenc-1.1.10_1.x86_64.xbps"
+    },
+    {
+      "archive": "libXfont2-2.0.10_1.x86_64.xbps",
+      "baseline_sha256": "c5478e863cb793274bd871ff05c82346d6e4eeb1e12f42a871308ada7621d69d",
+      "license": "MIT",
+      "lock": "xfce-x86_64.sha256",
+      "pkgver": "libXfont2-2.0.10_1",
+      "replaced": "libXfont2-2.0.9_1",
+      "run_depends": [
+        "glibc>=2.41_1",
+        "libfontenc>=1.0.4_1",
+        "freetype>=2.12.1_1",
+        "zlib>=1.2.3_1"
+      ],
+      "sha256": "0f91d9b681b0923a701813ed8c8face8a2a62ac0922e3ba2d8883baef7e41fbd",
+      "signature_sha256": "a12fb6e5bbfe354c53c269476b394ad94c6c85e43620411d95045f26ccdba678",
+      "source-revisions": "libXfont2:8bb36baab40",
+      "url": "https://repo-default.voidlinux.org/current/libXfont2-2.0.10_1.x86_64.xbps"
+    }
+  ],
+  "schema": 1,
+  "scope": "Refreshed Juniper 0.3 seed delta, regression reference only; not the complete 0.4 input closure",
+  "static_xbps_sha256": "603b3c55e9cabd5af79b461b929b14e1556a443c97b5714d188681c2172d9e28",
+  "void_xbps_fingerprint": "60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d"
+}

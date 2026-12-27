@@ -1,0 +1,437 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Shared backend for the live installer and disposable image-building VMs.
+set -Eeuo pipefail
+umask 077
+export LC_ALL=C
+stage=initialization
+root=
+media_disk=
+declare -A available_disks=()
+available_disk_paths=()
+trap 'echo "Juniper installer failed during $stage (line $LINENO, status $?)" >&2' ERR
+
+progress() {
+    stage=$1
+    printf '[Juniper installer] %s\n' "$stage"
+}
+
+fail() {
+    printf 'Juniper installer: %s\n' "$*" >&2
+    exit 1
+}
+
+cleanup() {
+    local status=$?
+    if [[ -n $root ]]; then
+        cd /
+        if mountpoint -q "$root" && ! umount -R "$root"; then
+            echo "Could not unmount the target. Power off before disconnecting it." >&2
+            status=1
+        else
+            rmdir -- "$root"
+        fi
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+
+# Accept only a writable whole disk with no mounted filesystems, active swap,
+# or assembled device mapper and RAID volumes on it.
+disk_identity() {
+    local device=$1 number sysdisk node holders topology identity devices=1
+    [[ $device =~ ^/dev/[a-zA-Z0-9._+-]+$ && -b $device && ! -L $device ]] || return 1
+    number=$(lsblk -dnro MAJ:MIN -- "$device") || return 1
+    [[ $number =~ ^[0-9]+:[0-9]+$ && $number != "$media_disk" ]] || return 1
+    sysdisk=$(realpath -e -- "/sys/dev/block/$number") || return 1
+    [[ ${sysdisk##*/} == "${device##*/}" && -r /proc/self/mountinfo && -r /proc/swaps ]] ||
+        return 1
+
+    holders=$(ls -A -- "$sysdisk/holders") && [[ -z $holders ]] || return 1
+    for node in "$sysdisk"/*/partition; do
+        [[ -e $node ]] || continue
+        holders=$(ls -A -- "${node%/partition}/holders") && [[ -z $holders ]] || return 1
+        devices=$((devices + 1))
+    done
+    topology=$(lsblk -nro TYPE,RO,MOUNTPOINTS -- "$device") || return 1
+    awk -v devices="$devices" '
+        NF != 2 || $2 != "0" { exit 1 }
+        NR == 1 && $1 != "disk" { exit 1 }
+        NR > 1 && $1 != "part" { exit 1 }
+        END { if (NR != devices) exit 1 }
+    ' <<< "$topology" || return 1
+    identity=$(blockdev --getdiskseq --getsize64 "$device") || return 1
+    [[ $identity =~ ^[1-9][0-9]*$'\n'[1-9][0-9]*$ ]] || return 1
+    printf '%s\n' "${identity/$'\n'/:}"
+}
+
+prompt() {
+    printf '%s' "$1"
+    IFS= read -r answer || fail "Input closed."
+}
+
+password() {
+    local first second
+    while :; do
+        printf '%s password: ' "$1"
+        IFS= read -rs first || fail "Input closed."
+        printf '\nRepeat %s password: ' "$1"
+        IFS= read -rs second || fail "Input closed."
+        printf '\n'
+        if [[ $first == "$second" ]] && valid_password "$first"; then
+            printf -v "$2" '%s' "$first"
+            return
+        fi
+        echo "Enter matching passwords of 1 to 511 bytes on a single line."
+    done
+}
+
+install_media_disk() {
+    local number node type
+    number=$(findmnt -rn -o MAJ:MIN --mountpoint "$(dirname -- "$input")") || return 1
+    [[ $number =~ ^[0-9]+:[0-9]+$ ]] || return 1
+    node=$(realpath -e -- "/sys/dev/block/$number") || return 1
+    if [[ -e $node/partition ]]; then node=${node%/*}; fi
+    type=$(lsblk -dnro TYPE -- "/dev/${node##*/}") || return 1
+    [[ $type == disk || $type == rom ]] || return 1
+    read -r number < "$node/dev" || return 1
+    [[ $number =~ ^[0-9]+:[0-9]+$ ]] || return 1
+    printf '%s\n' "$number"
+}
+
+check_install_media() {
+    [[ -d /sys/firmware/efi ]] || fail "Boot the installation media in UEFI mode."
+    media_disk=$(install_media_disk) || fail "Could not identify the installation media."
+    progress "Checking the offline installation media"
+    (cd "$input" && sha256sum --quiet --strict -c SHA256SUMS)
+    [[ -s $input/account-names-cli && -s $input/account-names-xfce ]] ||
+        fail "The installation media is missing the profile account lists."
+}
+
+profile_min_bytes() {
+    case "$1" in
+        cli) echo 4294967296 ;;
+        xfce) echo 8589934592 ;;
+        *) return 1 ;;
+    esac
+}
+
+valid_hostname() {
+    [[ $1 =~ ^[[:alnum:]]([[:alnum:]-]{0,61}[[:alnum:]])?$ ]]
+}
+
+valid_username() {
+    local reserved="$input/account-names-$profile"
+    [[ $1 =~ ^[a-z_][a-z0-9_-]{0,31}$ && -s $reserved ]] || return 1
+    if grep -Fxq -- "$1" "$reserved"; then return 1; else [[ $? == 1 ]]; fi
+}
+
+valid_password() {
+    # libxcrypt's 512-byte input limit includes the terminating NUL.
+    [[ -n $1 && ${#1} -le 511 && $1 != *$'\n'* && $1 != *$'\r'* ]]
+}
+
+load_available_disks() {
+    local device identity min_bytes list
+    available_disks=()
+    available_disk_paths=()
+    min_bytes=$(profile_min_bytes "$1") || return 1
+    list=$(lsblk -dnpo PATH) || return 1
+    while IFS= read -r device; do
+        if identity=$(disk_identity "$device") && (( ${identity##*:} >= min_bytes )); then
+            available_disks["$device"]=$identity
+            available_disk_paths+=("$device")
+        fi
+    done <<< "$list"
+}
+
+select_install_disk() {
+    local device=$1
+    [[ $device =~ ^/dev/[a-zA-Z0-9._+-]+$ && -n ${available_disks[$device]:-} ]] || return 1
+    disk=$device
+    confirmed_identity=${available_disks[$disk]}
+}
+
+console_settings() {
+    local device answer min_bytes
+
+    while :; do
+        prompt "Profile [1=CLI, 2=XFCE, q=cancel]: "
+        case "$answer" in
+            1) profile=cli; break ;;
+            2) profile=xfce; break ;;
+            q) fail "Installation cancelled." ;;
+            *) echo "Enter 1, 2 or q." ;;
+        esac
+    done
+    while :; do
+        prompt "Hostname [$(cat "$input/hostname")]: "
+        hostname=${answer:-$(cat "$input/hostname")}
+        if valid_hostname "$hostname"; then break; fi
+        echo "Use a single hostname label of up to 63 letters, digits or hyphens, beginning and ending with a letter or digit."
+    done
+    while :; do
+        prompt "Username [juniper]: "
+        username=${answer:-juniper}
+        if valid_username "$username"; then break; fi
+        echo "Choose an unused username for this profile starting with a lowercase letter or underscore."
+    done
+    password "User" user_password
+    password "Root" root_password
+    while :; do
+        prompt "Networking [1=wired DHCP, 2=disabled] (1): "
+        case "$answer" in
+            ''|1) network=dhcp; break ;;
+            2) network=disabled; break ;;
+            *) echo "Enter 1 or 2." ;;
+        esac
+    done
+
+    min_bytes=$(profile_min_bytes "$profile")
+    printf '\nAvailable target disks (minimum %s GiB)\n' "$((min_bytes / 1024**3))"
+    load_available_disks "$profile" || fail "Could not list target disks."
+    if (( ${#available_disk_paths[@]} == 0 )); then
+        fail "No eligible target disk. Attach a sufficiently large, writable disk that is not in use."
+    fi
+    for device in "${available_disk_paths[@]}"; do
+        lsblk -o PATH,SIZE,MODEL,SERIAL,FSTYPE,LABEL -- "$device"
+    done
+
+    while :; do
+        prompt "Target disk by path (or q to cancel): "
+        [[ $answer != q ]] || fail "Installation cancelled."
+        if select_install_disk "$answer"; then break; fi
+        echo "Choose a whole disk from the displayed list."
+    done
+}
+
+console_confirm_erase() {
+    printf '\nInstall %s (%s) on %s with hostname %s, user %s and networking set to %s.\n' \
+        "$PRETTY_NAME" "$profile" "$disk" "$hostname" "$username" "$network"
+    printf 'All existing partitions and files on %s will be erased.\n' "$disk"
+    prompt "Type $1 to continue: "
+}
+
+validate_install_settings() {
+    local min_bytes
+    if ! min_bytes=$(profile_min_bytes "${profile:-}"); then
+        echo "Choose an installation profile."
+    elif ! valid_hostname "${hostname:-}"; then
+        echo "Choose a valid hostname."
+    elif ! valid_username "${username:-}"; then
+        echo "Choose a username available for the selected profile."
+    elif [[ ${network:-} != dhcp && ${network:-} != disabled ]]; then
+        echo "Choose a networking option."
+    elif ! valid_password "${root_password:-}" || ! valid_password "${user_password:-}"; then
+        echo "Set both login passwords. Each must fit on one line and be 1 to 511 bytes."
+    elif [[ -z ${disk:-} || ! ${confirmed_identity:-} =~ ^[1-9][0-9]*:[1-9][0-9]*$ ||
+        ${confirmed_identity##*:} -lt $min_bytes ]]; then
+        echo "Choose an eligible target disk."
+    elif [[ $(disk_identity "$disk") != "$confirmed_identity" ]]; then
+        echo "The selected disk has changed or is in use. Choose a target disk again."
+    else
+        return 0
+    fi
+    return 1
+}
+
+interactive_settings() {
+    local answer= expected error
+    if [[ $mode == menu ]]; then
+        . "$input/installer-menu"
+        menu_settings || fail "Installation cancelled. No disks were changed."
+    else
+        console_settings
+    fi
+
+    error=$(validate_install_settings) || fail "$error"
+
+    expected="ERASE $disk"
+    if [[ $mode == menu ]]; then
+        menu_confirm_erase "$expected" || fail "Installation cancelled. No disks were changed."
+    else
+        console_confirm_erase "$expected"
+    fi
+    [[ $answer == "$expected" ]] || fail "Installation cancelled. No disks were changed."
+
+    serial=false
+    if [[ " $(< /proc/cmdline) " == *' juniper.serial=1 '* ]]; then serial=true; fi
+}
+
+batch_settings() {
+    local size signatures
+    profile=$(cat "$input/profile")
+    size=$(profile_min_bytes "$profile") || fail "Unknown image profile $profile."
+    case "$profile" in
+        cli) username= ;;
+        xfce) username=juniper ;;
+    esac
+    hostname=$(cat "$input/hostname")
+    valid_hostname "$hostname" || fail "Invalid image hostname."
+    if [[ -n $username ]]; then valid_username "$username" || fail "Invalid image username."; fi
+    serial=true
+    network=dhcp
+    disk=/dev/vda
+    progress "Checking the empty target disk"
+    [[ $(cat /sys/block/vda/serial) == JUNIPER-NEW-DISK ]] ||
+        fail "The image builder did not attach the expected target disk."
+    confirmed_identity=$(disk_identity "$disk") || fail "The image target is in use."
+    signatures=$(wipefs --no-act --noheadings --output TYPE -- "$disk")
+    [[ ${confirmed_identity##*:} == "$size" && -z $signatures && $(lsblk -nrpo PATH "$disk") == "$disk" ]] ||
+        fail "Refusing to format an image target with an unexpected size or existing signatures."
+}
+
+case "$#:${1:-}" in
+    1:--batch) input=/input; mode=batch ;;
+    2:--interactive) input=$2; mode=interactive ;;
+    2:--menu) input=$2; mode=menu ;;
+    *) fail "Select batch image building or boot the Juniper installation media." ;;
+esac
+[[ $EUID == 0 ]] || fail "The installer must run as root."
+if [[ $mode != batch ]]; then check_install_media; fi
+. "$input/os-release"
+cat "$input/logo.txt"
+echo "$PRETTY_NAME installer"
+if [[ $mode == batch ]]; then batch_settings; else interactive_settings; fi
+
+if [[ $mode != batch && $(install_media_disk) != "$media_disk" ]]; then
+    fail "The installation media has changed or cannot be identified. Restart the installer."
+fi
+[[ $(disk_identity "$disk") == "$confirmed_identity" ]] ||
+    fail "The selected disk has changed or is in use. Restart the installer."
+progress "Creating the EFI and root filesystems on $disk"
+sfdisk --lock=nonblock --wipe always --wipe-partitions always -- "$disk" <<'GPT'
+label: gpt
+size=256MiB, type=U, name="Juniper EFI"
+type=L, name="Juniper root"
+GPT
+# The live environment uses kernel-created device nodes after udev exits.
+esp=
+root_partition=
+for ((wait=0; wait<15; wait++)); do
+    for partition in "/sys/class/block/${disk##*/}"/*/partition; do
+        [[ -r $partition ]] || continue
+        device=${partition%/partition}
+        case "$(< "$partition")" in
+            1) esp="/dev/${device##*/}" ;;
+            2) root_partition="/dev/${device##*/}" ;;
+        esac
+    done
+    if [[ -b $esp && -b $root_partition ]]; then break; fi
+    sleep 1
+done
+[[ -b $esp && -b $root_partition && $(disk_identity "$disk") == "$confirmed_identity" ]] ||
+    fail "Could not find the new partitions on the selected disk."
+mkfs.vfat -F32 -n JUNIPEREFI "$esp"
+mkfs.ext4 -q -L JUNIPERROOT "$root_partition"
+esp_uuid=$(blkid -s UUID -o value "$esp")
+uuid=$(blkid -s UUID -o value "$root_partition")
+[[ -n $esp_uuid && -n $uuid ]] || fail "Could not read the new filesystem UUIDs."
+
+# The live rescue environment has no udev daemon after switch_root, and
+# grub-mkconfig verifies the UUID link before emitting root=UUID=...
+mkdir -p /dev/disk/by-uuid
+uuid_link="/dev/disk/by-uuid/$uuid"
+if [[ ! -e $uuid_link && ! -L $uuid_link ]]; then ln -s "$root_partition" "$uuid_link"; fi
+test "$(readlink -f "$uuid_link")" = "$root_partition"
+root=$(mktemp -d /mnt/juniper.XXXXXXXX)
+mount "$root_partition" "$root"
+mkdir -p "$root"/{proc,sys,dev,boot/efi}
+mount "$esp" "$root/boot/efi"
+for fs in proc sys dev; do
+    mount --rbind "/$fs" "$root/$fs"
+    mount --make-rslave "$root/$fs"
+done
+
+export PATH="$input/tools/usr/bin:$PATH" XBPS_ARCH=x86_64
+mapfile -t packages < "$input/roots"
+[[ $profile == cli ]] || packages+=(juniper-desktop-xfce)
+progress "Installing $PRETTY_NAME packages ($profile)"
+xbps-install -r "$root" -i -R "$input/seed" -R "$input/juniper" -Uy juniper-base-files juniper-release "${packages[@]}"
+cd "$root"
+printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' "$uuid" "$esp_uuid" >> etc/fstab
+mkdir -p etc/dracut.conf.d etc/xbps.d var/db/xbps/keys
+set -C
+if [[ $mode == batch ]]; then
+    cat > etc/dracut.conf.d/juniper.conf <<'CONF'
+hostonly="yes"
+hostonly_cmdline="no"
+add_drivers+=" virtio_blk virtio_pci ext4 "
+compress="gzip -1"
+CONF
+    echo 'repository=http://10.0.2.2:18080/current' > etc/xbps.d/00-repository-main.conf
+else
+    cat > etc/dracut.conf.d/juniper.conf <<'CONF'
+hostonly="no"
+compress="gzip -1"
+CONF
+    printf '%s\n' '# Configure a trusted Juniper repository here when one is available.' > etc/xbps.d/00-repository-main.conf
+fi
+for key in "$input"/keys/*.plist; do cat "$key" > "var/db/xbps/keys/${key##*/}"; done
+cmp -s "$input/hostname" etc/hostname
+printf '%s\n' "$hostname" >| etc/hostname
+printf '127.0.1.1 %s\n' "$hostname" >> etc/hosts
+# Keep the selected hostname even if DHCP offers another.
+printf '\n# Keep the hostname configured by the installer.\nnohook hostname\n' >> etc/dhcpcd.conf
+
+if $serial; then
+    cat >> etc/default/grub <<'GRUB'
+GRUB_TERMINAL_INPUT="console serial"
+GRUB_TERMINAL_OUTPUT="console serial"
+GRUB_SERIAL_COMMAND="serial --speed=115200"
+GRUB_CMDLINE_LINUX="console=tty0 console=ttyS0,115200n8"
+GRUB
+fi
+
+progress "Configuring accounts, services and kernel"
+chroot "$root" xbps-reconfigure -a
+if [[ -n $username ]]; then
+    chroot "$root" useradd -m -G wheel -s /bin/bash "$username"
+fi
+if [[ $mode == batch ]]; then
+    chroot "$root" chpasswd -e < "$input/login-hash"
+    if [[ $profile == xfce ]]; then chroot "$root" chpasswd -e < "$input/desktop-hash"; fi
+else
+    # Use shadow's hashing option to bypass the packaged PAM permit rule.
+    printf 'root:%s\n%s:%s\n' "$root_password" "$username" "$user_password" | chroot "$root" chpasswd -c SHA512
+    unset root_password user_password
+fi
+for account in root "$username"; do
+    [[ -n $account ]] || continue
+    status=$(chroot "$root" passwd -S "$account")
+    read -r name state rest <<< "$status"
+    [[ $name == "$account" && $state == P ]] || fail "Could not set a login password for $account."
+done
+services=()
+if [[ $profile == xfce ]]; then services+=(dbus lightdm); fi
+if $serial; then services+=(agetty-ttyS0); fi
+if [[ $network == dhcp ]]; then services+=(dhcpcd); fi
+for svc in "${services[@]}"; do
+    link="etc/runit/runsvdir/default/$svc"
+    [[ $(readlink "$link") == "/etc/sv/$svc" ]] || ln -s "/etc/sv/$svc" "$link"
+done
+
+progress "Installing Juniper GNU/Linux at the UEFI fallback path"
+chroot "$root" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Juniper --removable --no-nvram
+set -- boot/vmlinuz-*
+[[ $# == 1 && -s $1 ]] || fail "Could not identify the installed kernel."
+kver=${1#boot/vmlinuz-}
+chroot "$root" depmod "$kver"
+if [[ ! -s "boot/initramfs-$kver.img" ]]; then
+    chroot "$root" dracut "/boot/initramfs-$kver.img" "$kver"
+fi
+test -s "boot/initramfs-$kver.img"
+chroot "$root" grub-mkconfig -o /boot/grub/grub.cfg
+chroot "$root" grub-script-check /boot/grub/grub.cfg
+grep -Fq "Juniper GNU/Linux" boot/grub/grub.cfg
+grep -Fq "root=UUID=$uuid" boot/grub/grub.cfg
+if $serial; then grep -Fq "console=ttyS0,115200n8" boot/grub/grub.cfg; fi
+test -s boot/efi/EFI/BOOT/BOOTX64.EFI
+chroot "$root" xbps-query -p pkgver juniper-release
+sync
+cd /
+umount -R "$root"
+rmdir "$root"
+root=
+progress "$PRETTY_NAME installation complete"

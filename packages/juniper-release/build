@@ -1,0 +1,41 @@
+#!/bin/bash
+# Build data-only XBPS templates for the networkless installer.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+package=${2:-juniper-release}
+case "$package" in juniper-release|juniper-branding|juniper-desktop-xfce|juniper-pfetch) ;; *) exit 2 ;; esac
+recipe="$repo/packages/base/$package"
+. "$recipe/template"
+if [[ $package == juniper-release ]]; then
+    [[ $(cat "$repo/rootfs/usr/share/juniper/version") == "$version" ]] ||
+        { echo "Release template and canonical version differ" >&2; exit 1; }
+    case "$1" in "$revision"|"$((revision + 1))") revision=$1 ;; *) exit 2 ;; esac
+fi
+FILESDIR="$PWD/$package-files"
+DESTDIR="$PWD/$package-tree"
+mkdir "$FILESDIR" "$DESTDIR"
+if [[ -d $recipe/files ]]; then cp -R "$recipe/files/." "$FILESDIR/"; fi
+# The data-only builder must stage the same canonical notices as xbps-src.
+case "$package" in
+    juniper-release|juniper-branding|juniper-desktop-xfce)
+        ln -s "$repo/LICENSES/CC-BY-4.0.txt" "$FILESDIR/CC-BY-4.0.txt"
+        if [[ $package != juniper-release ]]; then
+            ln -s "$repo/LICENSES/GPL-3.0-or-later.txt" "$FILESDIR/GPL-3.0-or-later.txt"
+        fi
+        ;;
+esac
+if [[ $package == juniper-release ]]; then ln -s "$repo/rootfs/usr/share/juniper/version" "$FILESDIR/version"; fi
+if [[ $package == juniper-branding ]]; then ln -s "$repo/rootfs/etc/hostname" "$FILESDIR/hostname"; fi
+ln -s "$repo/rootfs/usr/share/juniper/logo.txt" "$FILESDIR/logo.txt"
+if [[ $package == juniper-pfetch ]]; then
+    archive=$(realpath -e "${3:?Supply the source cache}/${distfiles##*>}")
+    printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict --status
+    bsdtar xf "$archive"
+    wrksrc="$PWD/$wrksrc"
+    (cd "$wrksrc" && do_install)
+else
+    do_install
+fi
+find "$DESTDIR" -exec touch -h -d "@${SOURCE_DATE_EPOCH:?}" {} +
+xbps-create -A noarch -n "${pkgname}-${version}_${revision}" -m "$maintainer" \
+    -l "$license" -H "$homepage" -F "${conf_files:-}" -D "${depends//$'\n'/ }" -s "$short_desc" "$DESTDIR"

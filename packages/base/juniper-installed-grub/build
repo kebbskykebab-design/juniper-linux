@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Build the matched Juniper GRUB packages from the offline, signed input set.
+set -euo pipefail
+umask 022
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 PINNED_INPUTS NEW_OUTPUT" >&2
+    exit 2
+fi
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+mkdir -m 700 -- "$out"
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1790012525 XBPS_ARCH=x86_64
+mkdir "$out"/{inputs,seed,tools,root,build,packages}
+while read -r digest file; do
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/sources.sha256"
+(cd "$out/inputs" && sha256sum --strict -c "$recipe/sources.sha256")
+(
+    cd "$out/inputs"
+    gpgv --status-fd 1 --keyring "$PWD/grub-2.16-release-public.gpg" \
+        grub-2.16.tar.xz.sig grub-2.16.tar.xz
+) > "$out/gnu-signature.log" 2>&1
+grep -q '^\[GNUPG:\] VALIDSIG DFB62CC1A987E6C76EBF8143916EC0708CDFDDFD ' "$out/gnu-signature.log"
+bsdtar -xf "$out/inputs/xbps-static-static-0.60.4_1.x86_64-musl.tar.xz" -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import plistlib
+import sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+(out / "void-public.pem").write_bytes(plistlib.loads(key.read_bytes())["public-key"])
+PY
+while read -r digest file; do
+    cp --reflink=auto -- "$inputs/void/$file" "$out/seed/$file"
+done < "$recipe/toolchain.sha256"
+(
+    cd "$out/seed"
+    sha256sum --strict -c "$recipe/toolchain.sha256"
+    for package in *.xbps "$out/inputs/grub-2.12_2.x86_64.xbps"; do
+        openssl dgst -sha256 -verify "$out/void-public.pem" -signature "$package.sig2" "$package"
+    done
+) > "$out/void-verification.log"
+xbps-rindex -a "$out"/seed/*.xbps > "$out/index.log"
+mapfile -t roots < "$recipe/build-packages"
+unshare --map-root-user --net -- xbps-install -r "$out/root" -i -R "$out/seed" -Uy "${roots[@]}" \
+    > "$out/toolchain-install.log" 2>&1
+
+bsdtar -xf "$out/inputs/grub-2.16.tar.xz" -C "$out/build"
+patch -d "$out/build/grub-2.16" -p1 --fuzz=0 < "$recipe/restrict-filesystems.patch"
+unshare --map-current-user --net -- bwrap --unshare-user --unshare-pid --die-with-parent \
+    --uid 0 --gid 0 --bind "$out/root" / --bind "$out/build" /work --dev /dev --proc /proc --tmpfs /tmp \
+    --clearenv --setenv PATH /usr/bin:/usr/sbin:/bin:/sbin --setenv LC_ALL C --setenv TZ UTC \
+    --setenv SOURCE_DATE_EPOCH "$SOURCE_DATE_EPOCH" --chdir /work -- /usr/bin/bash -s \
+    > "$out/build.log" 2>&1 <<'BUILD'
+set -euo pipefail
+gcc --version
+ld --version
+getconf GNU_LIBC_VERSION
+(cd grub-2.16 && ./autogen.sh)
+build_platform() {
+    local target=$1 platform=$2
+    mkdir "$platform"
+    (
+        cd "$platform"
+        CC=gcc ../grub-2.16/configure --prefix=/usr --sbindir=/usr/bin --sysconfdir=/etc \
+            --libdir=/usr/lib --target="$target" --with-platform="$platform" --disable-werror \
+            --enable-device-mapper --enable-grub-mount --disable-grub-mkfont \
+            > "configure.log" 2>&1
+        make -j6 > "make.log" 2>&1
+        make install DESTDIR="/work/${platform}-files" > "install.log" 2>&1
+    )
+}
+build_platform x86_64 efi
+build_platform i386 pc
+BUILD
+
+"$recipe/package" "$out"
+(cd "$out/packages" && sha256sum *.xbps > SHA256SUMS)

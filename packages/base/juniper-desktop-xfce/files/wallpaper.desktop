@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Refresh the desktop background
+Exec=xfdesktop --reload
+OnlyShowIn=XFCE;
+NoDisplay=true

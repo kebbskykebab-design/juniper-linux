@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Build the QA-only FFmpeg 6.1 family in an isolated offline runner.
+set -euo pipefail
+umask 077
+[[ $EUID != 0 && $# == 2 ]] || { echo "Use an unprivileged user with INPUTS NEW_OUTPUT" >&2; exit 2; }
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+version=6.1.7
+epoch=1796245935
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH="$epoch" XBPS_ARCH=x86_64 GIT_NO_LAZY_FETCH=1
+[[ $(awk -F: 'NR>2 {gsub(/[[:space:]]/,"",$1);print $1}' /proc/net/dev) == lo ]]
+[[ $(wc -l </proc/net/route) -le 1 ]]
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+mkdir -m 700 -- "$out"
+repo="$out/hostdir/binpkgs/frozen-ffmpeg"
+src="$out/hostdir/sources/ffmpeg6-$version"
+tree="$out/void-build-tree"
+master="$out/masterdir"
+mkdir -p "$repo" "$src" "$tree" "$out/tools" "$out/inputs"
+while read -r _ file; do
+    test -f "$inputs/$file" && test ! -L "$inputs/$file" || exit 1
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/sources.sha256"
+cd "$out/inputs"
+sha256sum --strict -c "$recipe/sources.sha256"
+gpgv --status-fd 1 --keyring "$PWD/release.gpg" "ffmpeg-$version.tar.xz"{.asc,} > "$out/signature.log" 2>&1
+grep -q '^\[GNUPG:\] VALIDSIG FCF986EA15E6E293A5644F10B4322F04D67658D8 ' "$out/signature.log"
+cp --reflink=auto "ffmpeg-$version.tar.xz" "$src/"
+bsdtar -xf xbps-static-static-0.60.4_1.x86_64-musl.tar.xz -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import hashlib, plistlib, sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+data = plistlib.loads(key.read_bytes())["public-key"]
+if hashlib.sha256(data).hexdigest() != "82245eb3db6b89e2bc93a8a308d2cd06557aaf62c638eab5d9672de0a05612ee":
+    sys.exit("Wrong Void trust anchor")
+(out / "void.pem").write_bytes(data)
+PY
+bsdtar -xf void-packages-1183ba140660ff38f736eddb31bc530c684f30fd.tar -C "$tree"
+python3 -IB "$recipe/prepare.py" "$out"
+(cd "$tree" && sha256sum --strict -c "$recipe/patched.sha256")
+while read -r _ file; do
+    test -f "$inputs/packages/$file" && test ! -L "$inputs/packages/$file" || exit 1
+    cp --reflink=auto -- "$inputs/packages/$file" "$repo/$file"
+done < "$recipe/toolchain.sha256"
+cd "$repo"
+sha256sum --strict --quiet -c "$recipe/toolchain.sha256"
+for file in *.xbps; do
+    openssl dgst -sha256 -verify "$out/void.pem" -signature "$file.sig2" "$file" >/dev/null
+    version=${file%.x86_64.xbps}
+    printf '%s\n' "${version%.noarch.xbps}"
+done | sort > "$out/expected"
+test "$(wc -l < "$out/expected")" -eq 394
+xbps-rindex -a ./*.xbps > "$out/index.log" 2>&1
+cd "$tree"
+args=(-A x86_64 -N -r frozen-ffmpeg -H "$out/hostdir" -m "$master")
+./xbps-src "${args[@]}" binary-bootstrap > "$out/bootstrap.log" 2>&1
+mapfile -t roots < "$recipe/roots"
+test "${roots[0]}" = base-chroot-0.67_4
+unshare --map-root-user --net -- xbps-install -r "$master" -i -R "$repo" -Uy "${roots[@]:1}" > "$out/install.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" || $1=="uu" {print $2}' | sort > "$out/unpacked"
+cmp "$out/expected" "$out/unpacked"
+unshare --map-root-user --net -- xbps-reconfigure --all -r "$master" > "$out/configure.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" {print $2}' | sort > "$out/configured-final"
+cmp "$out/expected" "$out/configured-final"
+./xbps-src "${args[@]}" -I -1 -C -j4 pkg ffmpeg6 > "$out/compile.log" 2>&1
+cd "$repo"
+sha256sum *-6.1.7_1.x86_64.xbps | tee "$out/result.sha256"
+cmp "$recipe/outputs.sha256" "$out/result.sha256"
+sha256sum --strict -c "$recipe/outputs.sha256"

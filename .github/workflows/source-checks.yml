@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Source checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run synthetic seed-delta rejection tests
+        run: python3 -IB tests/test_seed_delta_public.py
+      - name: Run synthetic payload comparison tests
+        run: python3 -IB tests/release-payloads.py
+      - name: Run synthetic inventory tests
+        run: python3 -IB tests/test_release_inventory_public.py
+      - name: Run synthetic installer menu tests
+        run: python3 -IB tests/test_installer_menu_public.py
+      - name: Run pinned upstream staging rejection tests
+        run: python3 -IB tests/test_stage_void_base_files.py
+      - name: Run package staging fixture tests
+        run: python3 -IB tests/sync-packages.py
+      - name: Run managed worktree fixture tests
+        run: python3 -IB tests/void-build.py

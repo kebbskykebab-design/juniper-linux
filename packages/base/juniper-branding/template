@@ -1,0 +1,30 @@
+# Terminal defaults for a Juniper system. Fetch utilities remain independently usable.
+pkgname=juniper-branding
+version=0.1
+revision=5
+create_wrksrc=yes
+depends="juniper-release>=0.4_2"
+short_desc="Juniper terminal branding and login defaults"
+maintainer="Juniper Linux"
+license="GPL-3.0-or-later AND CC-BY-4.0"
+homepage="https://github.com/kebbskykebab-design/juniper-linux"
+conf_files="/etc/xdg/fastfetch/config.jsonc"
+do_install() {
+	local share="$DESTDIR/usr/share/juniper"
+	install -Dm755 "$FILESDIR/juniper-motd" "$DESTDIR/usr/bin/juniper-motd"
+	install -Dm644 "$FILESDIR/motd.sh" "$DESTDIR/etc/profile.d/juniper-motd.sh"
+	install -Dm644 "$FILESDIR/fastfetch.jsonc" "$DESTDIR/etc/xdg/fastfetch/config.jsonc"
+	install -Dm755 "$FILESDIR/juniper-fetch" "$DESTDIR/usr/bin/juniper-fetch"
+	install -Dm755 "$FILESDIR/juniper-migrate-hostname" "$DESTDIR/usr/bin/juniper-migrate-hostname"
+	install -Dm644 "$FILESDIR/hostname" "$share/default-hostname"
+	install -Dm644 "$FILESDIR/hyfetch.json" "$share/hyfetch.json"
+	install -Dm644 "$FILESDIR/screenfetch-logo.sh" "$share/screenfetch-logo.sh"
+	install -m644 /dev/null "$share/logo-small.txt"
+	awk -f "$FILESDIR/small-logo.awk" "$FILESDIR/logo.txt" > "$share/logo-small.txt" || return
+	install -Dm644 "$FILESDIR/prompt.sh" "$DESTDIR/etc/profile.d/juniper-prompt.sh"
+	mkdir -p "$DESTDIR/etc/bash/bashrc.d"
+	ln -s ../../profile.d/juniper-prompt.sh "$DESTDIR/etc/bash/bashrc.d/juniper-prompt.sh"
+	install -Dm644 "$FILESDIR/CC-BY-4.0.txt" "$DESTDIR/usr/share/licenses/$pkgname/CC-BY-4.0.txt"
+	install -Dm644 "$FILESDIR/ARTWORK-NOTICE" "$DESTDIR/usr/share/licenses/$pkgname/ARTWORK-NOTICE"
+	install -Dm644 "$FILESDIR/GPL-3.0-or-later.txt" "$DESTDIR/usr/share/licenses/$pkgname/GPL-3.0-or-later.txt"
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Launch the menu from the Juniper live environment.
+payload=/run/initramfs/live/juniper
+exec bash "$payload/provision-guest" --menu "$payload"

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Assert deterministic optical packing from a verified live tree and staged payload.
+set -euo pipefail
+if [[ $# != 4 ]]; then
+    echo "Usage: $0 VERIFIED_LIVE_TREE MANIFEST_SHA256 VERIFIED_PAYLOAD NEW_QA_OUTPUT" >&2
+    exit 2
+fi
+project=$(cd "$(dirname "$0")/.." && pwd)
+out=$(realpath -m -- "$4")
+if [[ $out != */.juniper-build/* ]]; then
+    echo 'QA output must be under .juniper-build.' >&2
+    exit 2
+fi
+umask 077
+mkdir -- "$out"
+for name in first second; do
+    "$project/scripts/build-installer-media" --live-inputs "$1" "$2" "$3" "$out/$name.iso" \
+        > "$out/$name.log" 2>&1
+done
+cmp -- "$out/first.iso" "$out/second.iso"
+(cd "$out" && sha256sum -- first.iso second.iso)

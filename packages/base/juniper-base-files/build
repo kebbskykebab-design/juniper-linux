@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Build into the given directory. A synced recipe has os-release next to this script.
+set -euo pipefail
+umask 022
+recipe=$(cd "$(dirname "$0")" && pwd)
+identity=$(realpath -e "${2:-"$recipe/os-release"}")
+out=$(realpath -m "${1:?Usage: build OUTPUT_DIR [OS_RELEASE]}")
+arch=$(xbps-uhelper arch)
+[[ $arch == x86_64 ]] || { echo "Supported target: x86_64 glibc (got $arch)" >&2; exit 1; }
+version=0.146_5
+name=juniper-base-files-$version
+mkdir -p "$out"
+work=$(mktemp -d "$out/.juniper-base-files-XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+root="$work/root"
+while read -r mode path; do
+    case "/$path/" in
+        *//*|*/../*|*/./*) echo "Invalid relative path in manifest: $path" >&2; exit 1 ;;
+    esac
+    install -Dm"$mode" "$recipe/files/$path" "$root/$path"
+done < "$recipe/manifest"
+install -Dm644 "$identity" "$root/usr/lib/os-release"
+install -m755 "$recipe/INSTALL" "$root/INSTALL"
+
+ln -s usr/bin "$root/bin"
+ln -s usr/bin "$root/sbin"
+ln -s bin "$root/usr/sbin"
+ln -s usr/lib "$root/lib"
+ln -s usr/lib "$root/lib64"
+ln -s lib "$root/usr/lib64"
+install -d "$root/usr/lib32"
+ln -s usr/lib32 "$root/lib32"
+ln -s ../lib/locale "$root/usr/lib32/locale"
+ln -s /proc/self/mounts "$root/etc/mtab"
+ln -s ../usr/lib/os-release "$root/etc/os-release"
+
+config='/etc/inputrc /etc/profile /etc/hosts /etc/host.conf /etc/securetty
+/etc/skel/.bash_profile /etc/skel/.bash_logout /etc/skel/.bashrc /etc/skel/.inputrc
+/etc/subuid /etc/subgid /etc/issue /etc/passwd /etc/group /etc/fstab /etc/crypttab /etc/nsswitch.conf'
+find "$root" -exec touch -h -d "@${SOURCE_DATE_EPOCH:-1738454400}" {} +
+xbps-create -A "$arch" -n "$name" -s 'Juniper base filesystem and system configuration' \
+    -m 'Juniper Linux' -l 'Public Domain, BSD-2-Clause' -F "${config//$'\n'/ }" \
+    -D 'xbps-triggers>=0' -R 'base-files>=0 base-directories>=0' \
+    -C 'juniper-release<0.1_3' \
+    -P "base-files-0.146_2 cmd:lsb_release-$version cmd:vkpurge-$version" "$root"
+# Publish only a completed artifact. Refuse to clobber an existing version.
+ln -T "$name.$arch.xbps" "$out/$name.$arch.xbps"

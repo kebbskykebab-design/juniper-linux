@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Assert that the same ISO yields the same complete GPT USB image twice.
+set -euo pipefail
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 VERIFIED_INSTALLER_ISO NEW_QA_OUTPUT" >&2
+    exit 2
+fi
+project=$(cd "$(dirname "$0")/.." && pwd)
+iso=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+if [[ $out != */.juniper-build/* ]]; then
+    echo 'QA output must be under .juniper-build.' >&2
+    exit 2
+fi
+umask 077
+mkdir -- "$out"
+for name in first second; do
+    "$project/scripts/build-installer-usb" "$iso" "$out/$name" > "$out/$name-build.log" 2>&1
+    sfdisk --json "$out/$name/juniper-install-usb.img" > "$out/$name-gpt.json"
+done
+cmp -- "$out/first/juniper-install-usb.img" "$out/second/juniper-install-usb.img"
+cat "$out/first/SHA256SUMS"

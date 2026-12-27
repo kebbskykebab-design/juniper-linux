@@ -1,0 +1,282 @@
+--- a/intl/dcigettext.c
++++ b/intl/dcigettext.c
+@@ -655,10 +655,10 @@
+ 	    *cp++ = *categoryvalue++;
+ 	  *cp = '\0';
+ 
+-	  /* When this is a SUID binary we must not allow accessing files
+-	     outside the dedicated directories.  */
+-	  if (ENABLE_SECURE && IS_PATH_WITH_DIR (single_locale))
+-	    /* Ignore this entry.  */
++	  /* Do not allow accessing files outside the dedicated
++	     directories.  */
++	  if (IS_PATH_WITH_DIR (single_locale)
++	      || strcmp (single_locale, "..") == 0)
+ 	    continue;
+ 	}
+ 
+--- a/posix/regcomp.c
++++ b/posix/regcomp.c
+@@ -2758,19 +2758,17 @@
+ 	       are NULL if *range_alloc == 0.  */
+ 	    new_array_start = re_realloc (mbcset->range_starts, wchar_t,
+ 					  new_nranges);
++	    if (new_array_start != NULL)
++	      mbcset->range_starts = new_array_start;
+ 	    new_array_end = re_realloc (mbcset->range_ends, wchar_t,
+ 					new_nranges);
++	    if (new_array_end != NULL)
++	      mbcset->range_ends = new_array_end;
+ 
+ 	    if (__glibc_unlikely (new_array_start == NULL
+ 				  || new_array_end == NULL))
+-	      {
+-		re_free (new_array_start);
+-		re_free (new_array_end);
+-		return REG_ESPACE;
+-	      }
+-
+-	    mbcset->range_starts = new_array_start;
+-	    mbcset->range_ends = new_array_end;
++	      return REG_ESPACE;
++
+ 	    *range_alloc = new_nranges;
+ 	  }
+ 
+@@ -2990,15 +2988,17 @@
+ 	  new_nranges = 2 * mbcset->nranges + 1;
+ 	  new_array_start = re_realloc (mbcset->range_starts, uint32_t,
+ 					new_nranges);
++	  if (new_array_start != NULL)
++	    mbcset->range_starts = new_array_start;
+ 	  new_array_end = re_realloc (mbcset->range_ends, uint32_t,
+ 				      new_nranges);
++	  if (new_array_end != NULL)
++	    mbcset->range_ends = new_array_end;
+ 
+           if (__glibc_unlikely (new_array_start == NULL
+                                 || new_array_end == NULL))
+ 	    return REG_ESPACE;
+ 
+-	  mbcset->range_starts = new_array_start;
+-	  mbcset->range_ends = new_array_end;
+ 	  *range_alloc = new_nranges;
+ 	}
+ 
+--- a/posix/regex_internal.c
++++ b/posix/regex_internal.c
+@@ -1430,24 +1430,22 @@
+       if (__glibc_unlikely (new_nodes == NULL))
+ 	return -1;
+       dfa->nodes = new_nodes;
++      dfa->nodes_alloc = new_nodes_alloc;
+       new_nexts = re_realloc (dfa->nexts, Idx, new_nodes_alloc);
++      if (new_nexts != NULL)
++	dfa->nexts = new_nexts;
+       new_indices = re_realloc (dfa->org_indices, Idx, new_nodes_alloc);
++      if (new_indices != NULL)
++	dfa->org_indices = new_indices;
+       new_edests = re_realloc (dfa->edests, re_node_set, new_nodes_alloc);
++      if (new_edests != NULL)
++	dfa->edests = new_edests;
+       new_eclosures = re_realloc (dfa->eclosures, re_node_set, new_nodes_alloc);
++      if (new_eclosures != NULL)
++	dfa->eclosures = new_eclosures;
+       if (__glibc_unlikely (new_nexts == NULL || new_indices == NULL
+ 			    || new_edests == NULL || new_eclosures == NULL))
+-	{
+-	   re_free (new_nexts);
+-	   re_free (new_indices);
+-	   re_free (new_edests);
+-	   re_free (new_eclosures);
+-	   return -1;
+-	}
+-      dfa->nexts = new_nexts;
+-      dfa->org_indices = new_indices;
+-      dfa->edests = new_edests;
+-      dfa->eclosures = new_eclosures;
+-      dfa->nodes_alloc = new_nodes_alloc;
++	return -1;
+     }
+   dfa->nodes[dfa->nodes_len] = token;
+   dfa->nodes[dfa->nodes_len].constraint = 0;
+--- a/posix/regexec.c
++++ b/posix/regexec.c
+@@ -4142,10 +4142,7 @@
+       new_entry = re_realloc (mctx->bkref_ents, struct re_backref_cache_entry,
+ 			      mctx->abkref_ents * 2);
+       if (__glibc_unlikely (new_entry == NULL))
+-	{
+-	  re_free (mctx->bkref_ents);
+-	  return REG_ESPACE;
+-	}
++	return REG_ESPACE;
+       mctx->bkref_ents = new_entry;
+       memset (mctx->bkref_ents + mctx->nbkref_ents, '\0',
+ 	      sizeof (struct re_backref_cache_entry) * mctx->abkref_ents);
+--- a/stdio-common/vfscanf-internal.c
++++ b/stdio-common/vfscanf-internal.c
+@@ -1207,17 +1207,19 @@
+ 		{
+ #ifdef COMPILE_WSCANF
+ 		  /* We have to emit the code to get into the initial
+-		     state.  */
++		     state.  __wcrtomb also stores the terminating null
++		     byte, which is included in N.  */
+ 		  char buf[MB_LEN_MAX];
+ 		  size_t n = __wcrtomb (buf, L'\0', &state);
+-		  if (n > 0 && (flags & MALLOC)
+-		      && str + n >= *strptr + strsize)
++		  if (__glibc_unlikely (n == (size_t) -1))
++		    encode_error ();
++		  if ((flags & MALLOC) && str - *strptr + n > strsize)
+ 		    {
+ 		      /* Enlarge the buffer.  */
+ 		      size_t strleng = str - *strptr;
+ 		      char *newstr;
+ 
+-		      newstr = (char *) realloc (*strptr, strleng + n + 1);
++		      newstr = (char *) realloc (*strptr, strleng + n);
+ 		      if (newstr == NULL)
+ 			{
+ 			  if (flags & POSIX_MALLOC)
+@@ -1237,13 +1239,14 @@
+ 			{
+ 			  *strptr = newstr;
+ 			  str = newstr + strleng;
+-			  strsize = strleng + n + 1;
++			  strsize = strleng + n;
+ 			}
+ 		    }
+ 
+ 		  str = __mempcpy (str, buf, n);
+-#endif
++#else
+ 		  *str++ = '\0';
++#endif
+ 
+ 		  if ((flags & MALLOC) && str - *strptr != strsize)
+ 		    {
+@@ -3104,17 +3107,19 @@
+ 		{
+ #ifdef COMPILE_WSCANF
+ 		  /* We have to emit the code to get into the initial
+-		     state.  */
++		     state.  __wcrtomb also stores the terminating null
++		     byte, which is included in N.  */
+ 		  char buf[MB_LEN_MAX];
+ 		  size_t n = __wcrtomb (buf, L'\0', &state);
+-		  if (n > 0 && (flags & MALLOC)
+-		      && str + n >= *strptr + strsize)
++		  if (__glibc_unlikely (n == (size_t) -1))
++		    encode_error ();
++		  if ((flags & MALLOC) && str - *strptr + n > strsize)
+ 		    {
+ 		      /* Enlarge the buffer.  */
+ 		      size_t strleng = str - *strptr;
+ 		      char *newstr;
+ 
+-		      newstr = (char *) realloc (*strptr, strleng + n + 1);
++		      newstr = (char *) realloc (*strptr, strleng + n);
+ 		      if (newstr == NULL)
+ 			{
+ 			  if (flags & POSIX_MALLOC)
+@@ -3134,13 +3139,14 @@
+ 			{
+ 			  *strptr = newstr;
+ 			  str = newstr + strleng;
+-			  strsize = strleng + n + 1;
++			  strsize = strleng + n;
+ 			}
+ 		    }
+ 
+ 		  str = __mempcpy (str, buf, n);
+-#endif
++#else
+ 		  *str++ = '\0';
++#endif
+ 
+ 		  if ((flags & MALLOC) && str - *strptr != strsize)
+ 		    {
+--- a/iconvdata/iso-2022-cn-ext.c
++++ b/iconvdata/iso-2022-cn-ext.c
+@@ -248,12 +248,9 @@
+       }									      \
+     else if (ch == SO)							      \
+       {									      \
+-	/* Switch to use GB2312, GB12345, CNS 11643 plane 1, or ISO-IR-165,   \
+-	   depending on which S0 designation came last.  The only problem     \
+-	   is what to do with faulty input files where no designator came.    \
+-	   XXX For now I'll default to use GB2312.  If this is not the	      \
+-	   best behavior (e.g., we should flag an error) let me know.  */     \
+-	++inptr;							      \
++	/* Switch to the character set designated last for SO.  A faulty      \
++	   input file may contain an SO byte without a prior SO               \
++	   designation; treat such a lone SO as an illegal sequence.  */      \
+ 	if ((ann & SO_ann) != 0)					      \
+ 	  switch (ann & SO_ann)						      \
+ 	    {								      \
+@@ -276,6 +273,7 @@
+ 	  {								      \
+ 	    STANDARD_FROM_LOOP_ERR_HANDLER (1);				      \
+ 	  }								      \
++	++inptr;							      \
+ 	continue;							      \
+       }									      \
+     else if (ch == SI)							      \
+--- a/posix/glob.c
++++ b/posix/glob.c
+@@ -1227,7 +1227,10 @@
+ /* Prepend DIRNAME to each of N members of ARRAY, replacing ARRAY's
+    elements in place.  Return nonzero if out of memory, zero if successful.
+    A slash is inserted between DIRNAME and each elt of ARRAY,
+-   unless DIRNAME is just "/".  Each old element of ARRAY is freed.  */
++   unless DIRNAME is just "/".  Each old element of ARRAY is freed.
++   If out of memory, ARRAY keeps the elements already replaced and the
++   original ones after them, so the caller can free all of them with
++   globfree.  */
+ static int
+ prefix_array (const char *dirname, char **array, size_t n)
+ {
+@@ -1259,20 +1262,16 @@
+     {
+       size_t eltlen = strlen (array[i]) + 1;
+       char *new = malloc (dirlen + 1 + eltlen);
+-      if (new == NULL)
+-        {
+-          while (i > 0)
+-            free (array[--i]);
+-          return 1;
+-        }
+-
+-      {
+-        char *endp = mempcpy (new, dirname, dirlen);
+-        *endp++ = dirsep_char;
+-        mempcpy (endp, array[i], eltlen);
+-      }
+-      free (array[i]);
+-      array[i] = new;
++      if (new != NULL)
++        {
++          char *endp = mempcpy (new, dirname, dirlen);
++          *endp++ = dirsep_char;
++          mempcpy (endp, array[i], eltlen);
++          free (array[i]);
++          array[i] = new;
++        }
++      else
++        return 1;
+     }
+ 
+   return 0;
+--- a/iconvdata/ibm1364.c
++++ b/iconvdata/ibm1364.c
+@@ -286,7 +286,7 @@
+     while (cmbp->res1 < ch)						      \
+       ++cmbp;								      \
+     /* XXX if last char is beginning of combining store in state */	      \
+-    if (cmbp->res1 == ch && inptr + 4 < inend)				      \
++    if (cmbp->res1 == ch && inend - inptr >= 8)				      \
+       {									      \
+ 	/* See if input is part of a combined character.  */		      \
+ 	uint32_t ch_next = get32 (inptr + 4);				      \

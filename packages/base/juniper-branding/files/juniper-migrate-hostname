@@ -1,0 +1,28 @@
+#!/bin/sh
+# Run only after confirming that the installed name was inherited from Void.
+set -eu
+if [ "$#" -ne 1 ] || [ "$1" != --inherited-void-default ]; then
+	printf '%s\n' 'Usage: juniper-migrate-hostname --inherited-void-default' >&2
+	exit 2
+fi
+if [ "$(id -u)" -ne 0 ] || ! grep -Fxq 'ID=juniper' /etc/os-release; then
+	printf '%s\n' 'Run as root on an installed Juniper system.' >&2
+	exit 1
+fi
+file=/etc/hostname
+default=/usr/share/juniper/default-hostname
+is_inherited() {
+	[ -f "$file" ] && [ ! -L "$file" ] &&
+		{ printf '%s\n' void | cmp -s - "$file" || printf '%s\n' void-live | cmp -s - "$file"; }
+}
+if ! is_inherited; then
+	printf '%s\n' 'Hostname migration requires an unmodified, regular file containing void or void-live.' >&2
+	exit 1
+fi
+tmp=$(mktemp /etc/.juniper-hostname.XXXXXXXX)
+trap 'rm -f -- "$tmp"' EXIT
+cp --attributes-only --preserve=mode,ownership -- "$file" "$tmp"
+cat "$default" > "$tmp"
+is_inherited
+mv -T -- "$tmp" "$file"
+printf 'Hostname set to %s for the next boot.\n' "$(cat "$default")"

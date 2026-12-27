@@ -1,0 +1,62 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# build-repository CACHE PRIVATE-KEY NEW-OUTPUT [--installed-grub PINNED_INPUTS]
+set -euo pipefail
+umask 022
+if [[ $# != 3 && ( $# != 5 || ${4:-} != --installed-grub ) ]]; then
+    echo "Usage: $0 CACHE PRIVATE-KEY NEW-OUTPUT [--installed-grub PINNED_INPUTS]" >&2
+    exit 2
+fi
+project=$(cd "$(dirname "$0")/.." && pwd)
+cache=$(realpath "$1")
+key=$(realpath -e "$2")
+out=$(realpath -m "$3")
+mkdir -m 700 "$out"
+export XBPS_ARCH=x86_64 SOURCE_DATE_EPOCH=1738454400 TZ=UTC LC_ALL=C
+tools="$cache/xbps-static-static-0.60.4_1.x86_64-musl.tar.xz"
+echo "603b3c55e9cabd5af79b461b929b14e1556a443c97b5714d188681c2172d9e28  $tools" | sha256sum -c -
+mkdir "$out/tools"
+bsdtar xf "$tools" -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+boot_defaults=()
+if [[ $# == 5 ]]; then
+    "$project/packages/base/juniper-installed-grub/build" "$5" "$out/installed-grub"
+    boot_defaults+=(--without-grub)
+fi
+release_revision=$(sed -n 's/^revision=//p' "$project/packages/base/juniper-release/template")
+for snapshot_number in 1 2; do
+    revision=$((release_revision + snapshot_number - 1))
+    work="$out/work-$revision"
+    snapshot="$out/r$snapshot_number"
+    mkdir "$work" "$snapshot"
+    (cd "$work" && "$project/packages/juniper-release/build" "$revision")
+    if [[ "$snapshot_number" == 1 ]]; then
+        (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-branding)
+        (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-desktop-xfce)
+        (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-pfetch "$cache/sources")
+        "$project/packages/base/juniper-boot-defaults/build" "$cache/packages" "$work" \
+            --hostname "$project/rootfs/etc/hostname" "${boot_defaults[@]}"
+        if [[ $# == 5 ]]; then
+            cp -- "$out"/installed-grub/packages/*.xbps "$work/"
+        fi
+        "$project/packages/base/juniper-base-files/build" "$work" "$project/rootfs/etc/os-release"
+    else
+        # Retain old archives and signatures for clients holding the earlier index.
+        cp "$out/r1/"*.xbps "$out/r1/"*.sig2 "$snapshot/"
+    fi
+    cp "$work/"*.xbps "$snapshot/"
+    xbps-rindex -a "$snapshot/"*.xbps
+    xbps-rindex --privkey "$key" --signedby 'Juniper Linux' --sign "$snapshot"
+    for archive in "$work/"*.xbps; do
+        xbps-rindex --privkey "$key" --sign-pkg "$snapshot/${archive##*/}"
+    done
+done
+# Export the public key in the format consumed by the guest XBPS trust store.
+fp=$(xbps-query -i --repository="$out/r1" -vL | awk 'NF == 2 && $1 ~ /^[0-9]+$/ { print $2 }')
+if ! [[ "$fp" =~ ^([0-9a-f]{2}:){15}[0-9a-f]{2}$ ]]; then
+    echo "Cannot identify the repository fingerprint: $fp" >&2
+    exit 1
+fi
+mkdir "$out/keys"
+bsdtar xOf "$out/r1/x86_64-repodata" index-meta.plist > "$out/keys/$fp.plist"

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build and boot the installer in an offline environment. Publish only verified outputs.
+set -euo pipefail
+umask 077
+if (( $# != 4 )); then
+    echo "Usage: $0 ARCHIVES NEW_WORK OVMF_CODE OVMF_VARS" >&2
+    exit 2
+fi
+project=$(cd "$(dirname "$0")/.." && pwd -P)
+archives=$(realpath -e -- "$1")
+work=$(realpath -m -- "$2")
+code=$(realpath -e -- "$3")
+vars=$(realpath -e -- "$4")
+mkdir -- "$work"
+
+echo 'Building the offline x86_64 UEFI installer.'
+if ! "$project/scripts/clean-room-build" "$archives" "$work/build" --installer > "$work/build.log" 2>&1; then
+    printf 'The installer build failed. See %s.\n' "$work/build.log" >&2
+    exit 1
+fi
+
+if ! python3 -B "$project/tests/installer-payload.py" "$work/build/inputs" "$work/build/repository" \
+    "$archives/void-live-x86_64-20250202-base.iso" > "$work/installer-payload-test.log" 2>&1; then
+    printf 'Installer payload validation failed. See the private logs in %s.\n' "$work" >&2
+    exit 1
+fi
+echo 'Installer staging rejected unlisted files, a mismatched fingerprint and an altered signature.'
+
+echo 'Testing the menu installer and console fallback.'
+iso="$work/build/installer/juniper-install.iso"
+raw_log="$work/installer-test.raw.log"
+summary="$work/installer-test.txt"
+status=0
+python3 -B "$project/tests/installer.py" "$iso" "$work/qa" \
+    --code "$code" --vars "$vars" > "$raw_log" 2>&1 || status=$?
+
+# Keep serial output and tracebacks private, including on failure.
+for result in \
+    'Console fallback: passed read-only disk rejection, media rejection and erase-confirmation refusal.' \
+    'Menu installer: passed read-only disk exclusion and erase-confirmation refusal.' \
+    'Menu installer: refused a changed target identity without writing to disk.' \
+    'Console fallback: installed and booted CLI with DHCP and a custom hostname.' \
+    'Console fallback: installed and booted Xfce with networking disabled.' \
+    'Menu installer: installed and booted CLI with DHCP and a custom hostname.' \
+    'Menu installer: installed and booted Xfce with networking disabled.'; do
+    if grep -Fxq -- "$result" "$raw_log"; then
+        printf '%s\n' "$result"
+    else
+        status=1
+    fi
+done > "$summary"
+cat "$summary"
+if (( status != 0 )); then
+    printf 'Installer validation failed. See the private logs in %s.\n' "$work" >&2
+    exit "$status"
+fi
+
+artifacts="$work/artifacts"
+mkdir -- "$artifacts"
+mv -- "$iso" "$summary" "$artifacts/"
+(cd "$artifacts" && sha256sum -- juniper-install.iso > SHA256SUMS)

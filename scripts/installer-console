@@ -1,0 +1,33 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PID 1 on Juniper installation media.
+set -u
+umask 077
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin LC_ALL=C
+trap '' INT QUIT
+
+payload=/run/initramfs/live/juniper
+hostname juniper-installer
+TERM=linux
+terminal=/dev/tty1
+case " $(< /proc/cmdline) " in
+    *' juniper.serial=1 '*) TERM=vt100; terminal=/dev/ttyS0 ;;
+esac
+export TERM
+if [[ " $(< /proc/cmdline) " == *' juniper.live=1 '* ]]; then
+    . /etc/os-release
+    printf '\n%s live environment\n' "$PRETTY_NAME"
+    echo 'Run juniper-install to open the Juniper installer menu.'
+    echo 'Type exit to power off the live environment.'
+    PS1='juniper-live# ' setsid --wait --ctty bash --noprofile --norc -i \
+        < "$terminal" > "$terminal" 2>&1
+elif bash "$payload/provision-guest" --interactive "$payload"; then
+    echo "Power off, remove the installation media and boot the installed disk."
+else
+    echo "Installation ended. Review the messages above before retrying."
+fi
+printf 'Press Enter to power off. '
+IFS= read -r || :
+sync
+exec poweroff -f

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Read the installed release and the current kernel's system information.
+PRETTY_NAME='Juniper Linux'
+if [ -r /etc/os-release ]; then
+    . /etc/os-release
+fi
+
+cat /usr/share/juniper/logo-small.txt
+printf '\n%s\nHostname: %s\nKernel: %s\nArchitecture: %s\n' \
+    "$PRETTY_NAME" "$(uname -n)" "$(uname -r)" "$(uname -m)"
+
+if [ -r /proc/uptime ] && read -r elapsed rest < /proc/uptime; then
+    minutes=$(( ${elapsed%%.*} / 60 ))
+    printf 'Uptime: %dd %02dh %02dm\n' "$((minutes / 1440))" "$((minutes / 60 % 24))" "$((minutes % 60))"
+fi
+printf '\n'

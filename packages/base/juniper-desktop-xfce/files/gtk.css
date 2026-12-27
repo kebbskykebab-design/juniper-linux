@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Juniper's independent color layer. GTK provides the referenced theme. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");
+
+@define-color juniper_highlight #326354;
+@define-color juniper_ink #edf6ed;
+@define-color juniper_panel #172c30;
+
+@define-color theme_selected_bg_color @juniper_highlight;
+@define-color theme_selected_fg_color @juniper_ink;
+
+.xfce4-panel.background {
+    color: @juniper_ink;
+    background-color: @juniper_panel;
+}

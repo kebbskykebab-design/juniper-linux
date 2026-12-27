@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prepare a detached Void worktree and stage Juniper's tracked recipes.
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd -P)
+upstream=https://github.com/void-linux/void-packages.git
+read -r revision < "$project/bootstrap/void-packages.commit"
+fail() { echo "setup-void-build: $*" >&2; exit 1; }
+[[ $revision =~ ^[0-9a-f]{40}$ ]] || fail "Invalid revision in bootstrap/void-packages.commit"
+
+fetch=false
+if [[ ${1:-} == --fetch ]]; then fetch=true; shift; fi
+(( $# <= 1 )) || fail "Usage: $0 [--fetch] [BUILD_ROOT]"
+root=$(realpath -m -- "${1:-"$project/.juniper-build"}")
+legacy=$(realpath -m -- "$project/void-packages")
+case "$root/" in "$legacy/"*) fail "Choose a build directory outside the legacy checkout at $legacy." ;; esac
+store="$root/void-packages.git"
+tree="$root/void-packages-$revision"
+mkdir -p -- "$root"
+if [[ ! -e $store && ! -L $store ]]; then
+    git clone --bare --single-branch --branch master --filter=blob:none "$upstream" "$store" >&2
+fi
+[[ -d $store && ! -L $store && $(git --git-dir="$store" rev-parse --is-bare-repository) == true &&
+   $(git --git-dir="$store" config --get remote.origin.url) == "$upstream" ]] ||
+    fail "Expected the managed Void Git store at $store"
+if $fetch; then
+    git --git-dir="$store" fetch --no-tags origin refs/heads/master:refs/heads/master
+    git --git-dir="$store" log -1 --format='%H %s' refs/heads/master
+    exit
+fi
+
+git --git-dir="$store" merge-base --is-ancestor "$revision" refs/heads/master ||
+    fail "Pin is unavailable in the fetched Void history. Run with --fetch and verify the pin."
+if [[ ! -e $tree && ! -L $tree ]]; then
+    git --git-dir="$store" worktree add --detach "$tree" "$revision" >&2
+fi
+[[ -d $tree && ! -L $tree && -f $tree/.git &&
+   $(git -C "$tree" rev-parse --path-format=absolute --git-common-dir) == "$store" &&
+   $(git -C "$tree" rev-parse HEAD) == "$revision" ]] ||
+    fail "Expected the managed worktree at $tree on $revision"
+if git -C "$tree" symbolic-ref -q HEAD >/dev/null; then
+    fail "Managed worktree has a branch checked out. Review $tree."
+fi
+git -C "$tree" diff --quiet HEAD -- || fail "Tracked changes in $tree. Review them before syncing."
+[[ -z $(git -C "$tree" ls-files -- 'srcpkgs/juniper-*') ]] ||
+    fail "Upstream now tracks a Juniper recipe path in $tree. Review ownership before syncing."
+"$project/scripts/sync-packages.sh" "$tree" >&2
+printf '%s\n' "$tree"

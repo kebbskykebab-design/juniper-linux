@@ -1,0 +1,176 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sourced by the Juniper installer backend after checking the live media.
+
+menu_dialog() {
+    # Collect replies through fd 3 while dialog draws on the terminal.
+    dialog --input-fd 0 --output-fd 3 --backtitle "$PRETTY_NAME installer" \
+        --no-shadow --cr-wrap "$@" 3>&1 1>&2
+}
+
+menu_message() {
+    menu_dialog --title "$1" --msgbox "$2" 9 70 >/dev/null || :
+}
+
+menu_clear() {
+    printf '\033[0m\033[2J\033[H'
+}
+
+menu_profile() {
+    local selected
+    selected=$(menu_dialog --title 'Installation profile' --cancel-label Back \
+        --default-item "$profile" --menu 'Choose what to install from this media.' 10 70 2 \
+        cli 'CLI command-line system (4 GiB minimum)' \
+        xfce 'Xfce desktop (8 GiB minimum)') || return 0
+    if [[ $selected != "$profile" ]]; then
+        profile=$selected
+        disk=
+        confirmed_identity=
+    fi
+}
+
+menu_hostname() {
+    local selected
+    while selected=$(menu_dialog --title Hostname --cancel-label Back \
+        --inputbox 'Enter the hostname for the installed system.' 10 70 "$hostname"); do
+        if valid_hostname "$selected"; then
+            hostname=$selected
+            return 0
+        fi
+        menu_message 'Invalid hostname' \
+            'Use up to 63 letters, digits or hyphens. Begin and end with a letter or digit.'
+    done
+}
+
+menu_password() {
+    local label=$1 first second
+    while :; do
+        first=$(menu_dialog --title "$label password" --cancel-label Back \
+            --passwordbox "Enter the $label password." 10 70) || return 1
+        second=$(menu_dialog --title "$label password" --cancel-label Back \
+            --passwordbox "Repeat the $label password." 10 70) || return 1
+        if [[ $first == "$second" ]] && valid_password "$first"; then
+            printf -v "$2" '%s' "$first"
+            return 0
+        fi
+        menu_message 'Invalid passwords' 'Enter two matching passwords of 1 to 511 bytes on a single line.'
+    done
+}
+
+menu_account() {
+    local selected
+    while selected=$(menu_dialog --title 'User account' --cancel-label Back \
+        --inputbox 'Choose a username for your administrator account.' 10 70 "$username"); do
+        if valid_username "$selected"; then
+            if menu_password User user_password; then username=$selected; fi
+            return 0
+        fi
+        menu_message 'Invalid username' 'Choose an unused username for this profile starting with a lowercase letter or underscore.'
+    done
+}
+
+menu_network() {
+    local selected
+    selected=$(menu_dialog --title Networking --cancel-label Back --default-item "$network" \
+        --menu 'Choose how the installed system will connect. Installation uses the offline media.' 11 70 2 \
+        dhcp 'Wired DHCP' disabled 'Disabled') || return 0
+    network=$selected
+}
+
+menu_disk() {
+    local candidate size selected preferred=1
+    local -a entries=()
+    if ! size=$(profile_min_bytes "$profile") || ! load_available_disks "$profile"; then
+        menu_message 'Could not list target disks' 'Check the installation profile and try again.'
+        return 0
+    fi
+    if [[ -n $disk && ${available_disks[$disk]:-} != "$confirmed_identity" ]]; then
+        disk=
+        confirmed_identity=
+    fi
+    if (( ${#available_disk_paths[@]} == 0 )); then
+        menu_message 'No eligible target disk' \
+            "Attach a writable disk of at least $((size / 1024**3)) GiB that is not in use."
+        return 0
+    fi
+
+    for candidate in "${available_disk_paths[@]}"; do
+        selected=$(( ${#entries[@]} / 2 + 1 ))
+        if [[ $candidate == "$disk" ]]; then preferred=$selected; fi
+        entries+=("$selected" "$candidate  $(lsblk -dno SIZE,MODEL,SERIAL -- "$candidate")")
+    done
+
+    selected=$(menu_dialog --title 'Target disk' --cancel-label Back --default-item "$preferred" \
+        --menu "Choose a target disk (minimum $((size / 1024**3)) GiB). No changes will be made here." \
+        16 76 7 "${entries[@]}") || return 0
+    if [[ ! $selected =~ ^[1-9][0-9]*$ ]] || (( selected > ${#available_disk_paths[@]} )) ||
+        ! select_install_disk "${available_disk_paths[selected - 1]}"; then
+        menu_message 'Target unavailable' 'Choose a target disk again.'
+    fi
+}
+
+menu_review() {
+    local summary error
+    if ! error=$(validate_install_settings); then
+        menu_message 'Review installation settings' "$error"
+        return 1
+    fi
+    printf -v summary 'Profile: %s\nHostname: %s\nUser account: %s\nNetworking: %s\nTarget disk: %s\n%s\n\nAll existing partitions and files on the target disk will be erased.' \
+        "$1" "$hostname" "$username" "$2" "$disk" "$(lsblk -dno SIZE,MODEL,SERIAL -- "$disk")"
+    menu_dialog --title 'Review installation' --yes-label Install --no-label Back --defaultno \
+        --yesno "$summary" 17 76 >/dev/null
+}
+
+menu_settings() {
+    local choice=1 profile_name network_name user_status root_status
+    profile=cli
+    hostname=$(<"$input/hostname")
+    username=juniper
+    user_password=
+    root_password=
+    network=dhcp
+    disk=
+    confirmed_identity=
+
+    while :; do
+        profile_name=CLI
+        network_name='Wired DHCP'
+        user_status='password required'
+        root_status='password required'
+        if [[ $profile == xfce ]]; then profile_name='Xfce desktop'; fi
+        if [[ $network == disabled ]]; then network_name=Disabled; fi
+        if ! valid_username "$username"; then
+            user_status='choose another username'
+        elif [[ -n $user_password ]]; then
+            user_status='password set'
+        fi
+        if [[ -n $root_password ]]; then root_status='password set'; fi
+
+        if ! choice=$(menu_dialog --title 'Installation menu' --default-item "$choice" \
+            --cancel-label Quit --menu 'Use the arrow keys to select a setting. Press Enter to open it.' 17 76 7 \
+            1 "Profile: $profile_name" 2 "Hostname: $hostname" \
+            3 "User account: $username ($user_status)" 4 "Root password: $root_status" \
+            5 "Networking: $network_name" 6 "Target disk: ${disk:-choose a disk}" 7 'Review and install'); then
+            menu_clear
+            return 1
+        fi
+        case $choice in
+            1) menu_profile ;;
+            2) menu_hostname ;;
+            3) menu_account ;;
+            4) menu_password Root root_password || : ;;
+            5) menu_network ;;
+            6) menu_disk ;;
+            7) if menu_review "$profile_name" "$network_name"; then return 0; fi ;;
+        esac
+    done
+}
+
+menu_confirm_erase() {
+    local status=0
+    answer=$(menu_dialog --title 'Confirm disk erase' --ok-label 'Erase and install' --cancel-label Cancel \
+        --inputbox "All existing partitions and files on $disk will be erased.\n\nType $1 to continue." 12 76) || status=1
+    menu_clear
+    return "$status"
+}

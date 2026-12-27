@@ -1,0 +1,17 @@
+base-minimal
+bash
+dhcpcd
+dracut
+e2fsprogs
+eudev
+grub-x86_64-efi
+iproute2
+linux6.12
+ncurses-base
+runit-void
+shadow
+util-linux
+xbps
+fastfetch
+juniper-branding
+juniper-pfetch
