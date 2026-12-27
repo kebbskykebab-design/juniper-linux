@@ -1,0 +1,59 @@
+diff --git a/iconvdata/uhc.c b/iconvdata/uhc.c
+index 3d9d319685..e4ce56ea78 100644
+--- a/iconvdata/uhc.c
++++ b/iconvdata/uhc.c
+@@ -3133,11 +3133,14 @@ static const char uhc_hangul_from_ucs[11172][2] =
+ 	  }								      \
+ 	else								      \
+ 	  {								      \
++	    /* ksc5601_to_ucs4 conditionally advances inptr.  */	      \
++	    const unsigned char *oldinptr = inptr;			      \
+ 	    ch = ksc5601_to_ucs4 (&inptr, 2, 0x80);			      \
+-	    if (__builtin_expect (ch == __UNKNOWN_10646_CHAR, 0)	      \
+-		|| __builtin_expect (ch == 0x327e, 0))			      \
++	    if (__glibc_unlikely (ch == __UNKNOWN_10646_CHAR)		      \
++		|| __glibc_unlikely (ch == 0x327e))			      \
+ 	      {								      \
+ 		/* Illegal.  */						      \
++		inptr = oldinptr;					      \
+ 		STANDARD_FROM_LOOP_ERR_HANDLER (2);			      \
+ 	      }								      \
+ 	  }								      \
+diff --git a/intl/dcigettext.c b/intl/dcigettext.c
+index e9611dae7a..fe10567f22 100644
+--- a/intl/dcigettext.c
++++ b/intl/dcigettext.c
+@@ -1481,7 +1481,17 @@ get_output_charset (struct binding *domainbinding)
+ 
+       if (!output_charset_cached)
+ 	{
+-	  const char *value = getenv ("OUTPUT_CHARSET");
++	  /* OUTPUT_CHARSET selects the iconv target of every translated
++	     message, including translated printf format strings.  Re-encoding
++	     into a non-ASCII-compatible charset (ISO-2022-*, EBCDIC) can turn
++	     ordinary letters into '%' directives, so an AT_SECURE program must
++	     not let its caller choose it (the variable is also listed in
++	     UNSECURE_ENVVARS).  */
++# ifdef _LIBC
++	  const char *value = __libc_secure_getenv ("OUTPUT_CHARSET");
++# else
++	  const char *value = ENABLE_SECURE ? NULL : getenv ("OUTPUT_CHARSET");
++# endif
+ 
+ 	  if (value != NULL && value[0] != '\0')
+ 	    {
+diff --git a/sysdeps/generic/unsecvars.h b/sysdeps/generic/unsecvars.h
+index 33755179f3..d594752427 100644
+--- a/sysdeps/generic/unsecvars.h
++++ b/sysdeps/generic/unsecvars.h
+@@ -32,6 +32,7 @@
+   "MALLOC_TRIM_THRESHOLD_\0"						      \
+   "NIS_PATH\0"								      \
+   "NLSPATH\0"								      \
++  "OUTPUT_CHARSET\0"							      \
+   "RESOLV_HOST_CONF\0"							      \
+   "RES_OPTIONS\0"							      \
+   "TMPDIR\0"								      \
+-- 
+2.56.0
+

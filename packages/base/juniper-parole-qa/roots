@@ -1,0 +1,17 @@
+base-chroot-0.67_4
+meson
+ninja
+pkg-config
+gettext
+glib-devel
+dbus-glib-devel
+gst-plugins-base1-devel
+libnotify-devel
+taglib-devel
+libxfce4ui-devel
+libglib-devel
+xfconf-devel
+libxfce4util-devel
+dbus-devel
+gtk+3-devel
+gstreamer1-devel

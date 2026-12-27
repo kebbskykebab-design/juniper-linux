@@ -1,0 +1,139 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Package the verified installer payload as an x86_64 UEFI optical image.
+set -euo pipefail
+umask 077
+export LC_ALL=C TZ=UTC
+
+usage() {
+    echo "Usage: $0 PINNED_ISO VERIFIED_PAYLOAD NEW_INSTALLER_ISO" >&2
+    echo "       $0 --live-inputs|--live-inputs-qa-04 DIRECTORY CHECKSUM_MANIFEST_SHA256 VERIFIED_PAYLOAD NEW_INSTALLER_ISO" >&2
+    exit 2
+}
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+live=
+application=()
+overlay_arg=rd.live.overlay.overlayfs=1
+if [[ ${1:-} == --live-inputs || ${1:-} == --live-inputs-qa-04 ]]; then
+    if [[ $1 == --live-inputs-qa-04 ]]; then
+        application=(-A 'JUNIPER 0.4 LOCAL QA ONLY')
+        overlay_arg=rd.overlay=1
+    fi
+    [[ $# == 5 && $3 =~ ^[0-9a-f]{64}$ ]] || usage
+    live=$(realpath -e -- "$2")
+    live_manifest_hash=$3
+    shift 3
+else
+    [[ $# == 3 ]] || usage
+    iso=$(realpath -e -- "$1")
+    shift
+fi
+input=$(realpath -e -- "$1")
+output=$(realpath -m -- "$2")
+scratch=$(mktemp -d -- "$(dirname "$output")/.juniper-media.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+
+tree="$scratch/media"
+mkdir -p "$tree/juniper"
+if [[ -n $live ]]; then
+    (
+        mkdir "$scratch/live"
+        cd "$scratch/live"
+        components=(efiboot.img initrd squashfs.img vmlinuz)
+        for file in SHA256SUMS "${components[@]}"; do
+            [[ -f $live/$file && ! -L $live/$file ]] || { echo "Expected a regular live input: $file" >&2; exit 1; }
+            cp --no-dereference --reflink=auto "$live/$file" "$file"
+            [[ -f $file && ! -L $file ]] || { echo "Expected a regular live input: $file" >&2; exit 1; }
+        done
+        printf '%s  SHA256SUMS\n' "$live_manifest_hash" | sha256sum --strict -c -
+        sha256sum "${components[@]}" | cmp - SHA256SUMS
+        mkdir -p "$tree/boot/grub" "$tree/LiveOS"
+        mv -- initrd vmlinuz "$tree/boot/"
+        mv -- efiboot.img "$tree/boot/grub/"
+        mv -- squashfs.img "$tree/LiveOS/"
+    )
+else
+    bsdtar -xf "$iso" -C "$tree" LiveOS/squashfs.img boot/vmlinuz boot/initrd boot/grub/efiboot.img
+    cp -a --reflink=auto "$input/tools" "$tree/juniper/"
+fi
+cp -a --reflink=auto "$input"/{seed,juniper,keys,roots,os-release,hostname,logo.txt,account-names-cli,account-names-xfce} "$tree/juniper/"
+install -m755 "$project/scripts/"{provision-guest,installer-console,installer-menu,juniper-install} "$tree/juniper/"
+. "$input/os-release"
+
+(
+    cd "$tree/juniper"
+    find . -type f -print0 | sort -z | xargs -0 sha256sum > "$scratch/SHA256SUMS"
+)
+mv -- "$scratch/SHA256SUMS" "$tree/juniper/SHA256SUMS"
+
+# The pinned EFI image has an embedded config that loads this pathname.
+cat > "$tree/boot/grub/grub_void.cfg" <<GRUB
+search --file --no-floppy --set=root /juniper/SHA256SUMS
+serial --speed=115200
+terminal_input console serial
+terminal_output console serial
+set default=0
+set timeout=10
+
+menuentry "$PRETTY_NAME live environment" --id=juniper-live {
+    linux /boot/vmlinuz root=live:CDLABEL=JUNIPER ro $overlay_arg rd.luks=0 rd.md=0 juniper.live=1 init=/usr/bin/juniper-installer
+    initrd /boot/initrd /boot/juniper.cpio
+}
+
+menuentry "$PRETTY_NAME live environment (serial)" --id=juniper-live-serial {
+    linux /boot/vmlinuz root=live:CDLABEL=JUNIPER ro $overlay_arg rd.luks=0 rd.md=0 console=tty0 console=ttyS0,115200n8 juniper.serial=1 juniper.live=1 init=/usr/bin/juniper-installer
+    initrd /boot/initrd /boot/juniper.cpio
+}
+
+menuentry "$PRETTY_NAME installer (console)" --id=juniper {
+    linux /boot/vmlinuz root=live:CDLABEL=JUNIPER ro $overlay_arg rd.luks=0 rd.md=0 init=/usr/bin/juniper-installer
+    initrd /boot/initrd /boot/juniper.cpio
+}
+
+menuentry "$PRETTY_NAME installer (serial console)" --id=juniper-serial {
+    linux /boot/vmlinuz root=live:CDLABEL=JUNIPER ro $overlay_arg rd.luks=0 rd.md=0 console=tty0 console=ttyS0,115200n8 juniper.serial=1 init=/usr/bin/juniper-installer
+    initrd /boot/initrd /boot/juniper.cpio
+}
+GRUB
+
+# Replace the live image account and automated install hooks, and set up Juniper's console.
+hooks="$scratch/initrd/var/lib/dracut/hooks"
+mkdir -p "$hooks"/{pre-mount,pre-pivot}
+printf '%s\n' '#!/bin/sh' > "$hooks/pre-mount/01-install.sh"
+cat > "$hooks/pre-pivot/01-adduser.sh" <<'HOOK'
+#!/bin/sh
+payload=/run/initramfs/live/juniper
+install -m755 "$payload/installer-console" "$NEWROOT/usr/bin/juniper-installer" &&
+    install -m755 "$payload/juniper-install" "$NEWROOT/usr/bin/juniper-install" &&
+    install -m644 "$payload/os-release" "$NEWROOT/etc/os-release" ||
+    die "Cannot set up the Juniper Linux installer console"
+HOOK
+(
+    cd "$scratch/initrd"
+    overrides=(var/lib/dracut/hooks/pre-mount/01-install.sh var/lib/dracut/hooks/pre-pivot/01-adduser.sh)
+    touch -h -d "@${SOURCE_DATE_EPOCH:-1738454400}" "${overrides[@]}"
+    if [[ -n $live ]]; then
+        # Record stable inode numbers and omit host device identifiers.
+        printf '%s\0' "${overrides[@]}" |
+            cpio --null --create --quiet --format=newc --reproducible --owner=0:0 > "$tree/boot/juniper.cpio"
+    else
+        bsdtar -cf "$tree/boot/juniper.cpio" --format=newc --uid 0 --gid 0 "${overrides[@]}"
+    fi
+)
+
+if [[ -n $live ]]; then
+    # Keep directory records and volume timestamps independent of the build clock.
+    epoch=${SOURCE_DATE_EPOCH:-1738454400}
+    [[ $epoch =~ ^[0-9]+$ ]] || { echo 'Invalid SOURCE_DATE_EPOCH.' >&2; exit 1; }
+    stamp=$(date -u -d "@$epoch" +%Y%m%d%H%M%S)00
+    "${XORRISO:-xorriso}" -as mkisofs "${application[@]}" -quiet -R -J -uid 0 -gid 0 -V JUNIPER \
+        --modification-date="$stamp" --set_all_file_dates "$stamp" \
+        -e boot/grub/efiboot.img -no-emul-boot -c boot/grub/boot.cat \
+        -o "$scratch/installer.iso" "$tree"
+else
+    genisoimage -quiet -R -J -V JUNIPER -e boot/grub/efiboot.img -no-emul-boot \
+        -c boot/grub/boot.cat -o "$scratch/installer.iso" "$tree"
+fi
+ln -- "$scratch/installer.iso" "$output"

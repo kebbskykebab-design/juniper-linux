@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Package the matching installed runtime and locale data from one glibc build.
+set -euo pipefail
+if [[ $# != 1 ]]; then
+    echo "Usage: $0 GLIBC_BUILD_OUTPUT" >&2
+    exit 2
+fi
+umask 022
+out=$(realpath -e -- "$1")
+export LC_ALL=C TZ=UTC XBPS_ARCH=x86_64 SOURCE_DATE_EPOCH=1791654999
+export PATH="$out/tools/usr/bin:$PATH"
+pack=$(mktemp -d "$out/build/package.XXXXXXXX")
+base="$pack/runtime"
+locales="$pack/locales"
+old="$out/inputs/glibc-2.41_1.x86_64.xbps"
+old_locales="$out/inputs/glibc-locales-2.41_1.x86_64.xbps"
+cp -a --reflink=auto "$out/build/staged" "$base"
+mkdir -p "$locales/usr/share" "$locales/etc/default"
+
+# Preserve Void's loader and locale configuration conventions.
+bsdtar -xf "$old" -C "$base" ./etc/rpc ./etc/ld.so.conf ./etc/ld.so.conf.d/usr_local.conf
+bsdtar -xf "$old_locales" -C "$locales" ./INSTALL ./etc/default/libc-locales
+install -m 644 "$out/build/glibc-2.41/posix/gai.conf" "$base/etc/gai.conf"
+install -Dm644 "$out/build/glibc-2.41/LICENSES" "$base/usr/share/licenses/glibc/LICENSES"
+mv -- "$base/usr/share/"{i18n,locale} "$locales/usr/share/"
+rm -rf -- "$base/usr/include" "$base/usr/share/info" "$base/var/db"
+rm -f -- "$base"/usr/lib/*.[ao] "$base"/usr/bin/{nscd,tzselect,zdump,zic} \
+    "$base"/etc/{ld.so.cache,nscd.conf}
+
+python3 -B - "$base" "$locales" "$old" "$old_locales" "$out" <<'PY'
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+
+runtime, locales, old, old_locales, out = map(Path, sys.argv[1:])
+for staged, original in ((runtime, old), (locales, old_locales)):
+    # The archive uses leading slashes in its file metadata.
+    manifest = plistlib.loads(subprocess.check_output(["bsdtar", "-xOqf", original, "./files.plist"]))
+    missing = [row["file"] for field in ("files", "links", "conf_files") for row in manifest.get(field, [])
+               if not os.path.lexists(staged / row["file"].lstrip("/"))]
+    if missing:
+        sys.exit(f"Missing files from {original.name}: {', '.join(missing)}")
+props = plistlib.loads(subprocess.check_output(["bsdtar", "-xOqf", old, "./props.plist"]))
+(out / "runtime-sonames.txt").write_text("\n".join(props["shlib-provides"]) + "\n")
+(out / "runtime-conffiles.txt").write_text("\n".join(props["conf_files"]) + "\n")
+PY
+
+mapfile -t sonames < "$out/runtime-sonames.txt"
+mapfile -t configs < "$out/runtime-conffiles.txt"
+find "$base" "$locales" -mindepth 1 -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+cd "$pack"
+common=(-A x86_64 -m 'Juniper Linux' -H https://www.gnu.org/software/libc/ -l 'GPL-2.0-or-later, LGPL-2.1-or-later, BSD-3-Clause')
+xbps-create "${common[@]}" -n glibc-2.41_4 -s 'GNU C library with authenticated 2.41 stable backports' \
+    -D 'libxcrypt-compat>=0' -C 'glibc-locales<2.41_4' -F "${configs[*]}" \
+    --shlib-provides "${sonames[*]}" "$base"
+xbps-create "${common[@]}" -n glibc-locales-2.41_4 -s 'GNU C library locale data from the same 2.41 build' \
+    -D 'glibc-2.41_4' -F '/etc/default/libc-locales' "$locales"
+sha256sum *.xbps > SHA256SUMS
+ln -- *.xbps SHA256SUMS "$out/packages/"

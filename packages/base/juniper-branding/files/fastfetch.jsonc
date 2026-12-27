@@ -1,0 +1,19 @@
+{
+  "logo": {"type": "file-raw", "source": "/usr/share/juniper/logo.txt"},
+  "display": {"color": {"keys": "green", "title": "light_green"}},
+  "modules": [
+    "title",
+    "separator",
+    {"type": "os", "format": "{pretty-name}"},
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "de",
+    "wm",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory"
+  ]
+}

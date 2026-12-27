@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "source_repository": "https://github.com/void-linux/void-packages",
+  "source_commit": "1183ba140660ff38f736eddb31bc530c684f30fd",
+  "package_manifest_sha256": "0215c9e109ab801079676b63b3a508f8694b05f07d96aa10d0decd20ff185bf9",
+  "purpose": "Stage omitted byte-identical upstream source files locally for review/development; downstream redistribution rights unresolved. Do not treat this as package or release clearance.",
+  "files": [
+    {
+      "source": "srcpkgs/base-files/files/DIR_COLORS",
+      "target": "packages/base/juniper-base-files/files/etc/colors/DIR_COLORS",
+      "sha256": "375a0e8f40078bffafc0248a08c91350dfe0185e5d0a44055acd3810a14d77ca",
+      "size": 3921,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/DIR_COLORS.256color",
+      "target": "packages/base/juniper-base-files/files/etc/colors/DIR_COLORS.256color",
+      "sha256": "1be22fe624dc497a37d2920eb398717880caa019f212519059449db3104eb911",
+      "size": 4934,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/DIR_COLORS.xterm",
+      "target": "packages/base/juniper-base-files/files/etc/colors/DIR_COLORS.xterm",
+      "sha256": "8f203351a7ada8486e5f89f75c78e5127bccda7bea2acbbea807c6ad91a485b5",
+      "size": 3646,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/crypttab",
+      "target": "packages/base/juniper-base-files/files/etc/crypttab",
+      "sha256": "3698c87cc3af757f0302f6d7f034350b1b22a7f25b2f71944292d0fb3de67cd7",
+      "size": 586,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/inputrc",
+      "target": "packages/base/juniper-base-files/files/etc/inputrc",
+      "sha256": "d23eba72cd72037b1106b73c6e7c11a101bc7ba09cb25f9ee7157b792c528f09",
+      "size": 1721,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/profile",
+      "target": "packages/base/juniper-base-files/files/etc/profile",
+      "sha256": "c5a888932102d30c5fe6950bdbcc25491db94cf3d6e21fafd52e0b6e6509bdda",
+      "size": 617,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/colorls.sh",
+      "target": "packages/base/juniper-base-files/files/etc/profile.d/colorls.sh",
+      "sha256": "8f24a31515706da5708868cfb21f41cb44b2bef8794b0a305ff5368e6847eca1",
+      "size": 1160,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/vkpurge",
+      "target": "packages/base/juniper-base-files/files/usr/bin/vkpurge",
+      "sha256": "1a2a73422222adfd0875930cbadebe9c7514ae7c05fed08ab82931324b5876db",
+      "size": 2000,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/blacklist.conf",
+      "target": "packages/base/juniper-base-files/files/usr/lib/modprobe.d/blacklist.conf",
+      "sha256": "82c818f28a13e7c4969c40e9f1142a838b934c28396f56d2fa64b9bfff0753b9",
+      "size": 702,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/vkpurge.8",
+      "target": "packages/base/juniper-base-files/files/usr/share/man/man8/vkpurge.8",
+      "sha256": "321f94e0802f9999cb9f9681c50d7b9503f4c38db5730cadce05c96171873f41",
+      "size": 1425,
+      "git_mode": "100644"
+    },
+    {
+      "source": "srcpkgs/base-files/files/_vkpurge",
+      "target": "packages/base/juniper-base-files/files/usr/share/zsh/site-functions/_vkpurge",
+      "sha256": "c04811b5c931dcbd1a40f47d1c3fe8d2b1d3f5efd1d647e902e075cc32aabc60",
+      "size": 603,
+      "git_mode": "100644"
+    }
+  ]
+}

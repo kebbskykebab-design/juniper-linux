@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run upstream AF_ALG on the target kernel, including when the build host disables it.
+set -euo pipefail
+umask 077
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+out=$(realpath -e -- "$1")
+dest=$(realpath -m -- "$2")
+root="$out/masterdir"
+repo="$out/hostdir/binpkgs/ssl-qa"
+kernel="$out/inputs/linux6.12-6.12.123_1.x86_64.xbps"
+build="$root/builddir/openssl-3.5.10"
+mkdir -m 700 -- "$dest"
+cd "$dest"
+mkdir -p root/{dev,proc,lib64,engines,tmp}
+cp "$recipe/guest-init.c" .
+unshare --map-current-user --net bwrap --unshare-user --unshare-pid --die-with-parent \
+    --uid 0 --gid 0 --ro-bind "$root" / --bind "$PWD" /tmp --dev /dev --proc /proc \
+    --clearenv --setenv PATH /usr/bin:/bin --setenv LC_ALL C --chdir /tmp -- \
+    gcc -O2 -Wall -Wextra -Werror -static guest-init.c -o root/init
+bsdtar -xOqf "$kernel" ./boot/vmlinuz-6.12.123_1 > vmlinuz
+for name in af_alg algif_skcipher; do
+    bsdtar -xOqf "$kernel" "./usr/lib/modules/6.12.123_1/kernel/crypto/$name.ko.zst" |
+        zstd -dq > "root/$name.ko"
+done
+cp "$build/test/afalgtest" root/
+lib="$repo/libcrypto3-3.5.10_2.x86_64.xbps"
+bsdtar -xOqf "$lib" ./usr/lib/engines-3/afalg.so > root/engines/afalg.so
+bsdtar -xOqf "$lib" ./usr/lib/libcrypto.so.3 > root/lib64/libcrypto.so.3
+cp "$root/usr/lib/"{libc.so.6,ld-linux-x86-64.so.2} root/lib64/
+find root -type f | LC_ALL=C sort | xargs sha256sum > guest.sha256
+(find root -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +)
+(cd root && find . -print0 | LC_ALL=C sort -z | cpio --null -o -H newc --owner=0:0 --quiet | gzip -n -1) > ram.gz
+timeout 90s qemu-system-x86_64 -no-user-config -nodefaults -display none -monitor none \
+    -serial stdio -no-reboot -nic none -machine q35,accel=tcg -cpu max -m 512 -smp 2 \
+    -kernel vmlinuz -initrd ram.gz -append 'console=ttyS0,115200 rdinit=/init panic=1 quiet' > serial.log 2>&1
+tr -d '\r' < serial.log > result
+grep -Fx 'Juniper test kernel 6.12.123_1' result
+grep -Fx 'ok 1 - test_afalg_aes_cbc' result
+grep -Fx 'ok 2 - test_pr16743' result
+grep -Fx 'Juniper AF_ALG PASS' result
+if grep -Ei 'not ok|skip|panic|fail' result; then exit 1; fi

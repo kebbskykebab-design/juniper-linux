@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Reproduce the QA Parole package in a fresh, disposable, offline build directory.
+set -euo pipefail
+umask 077
+if [[ $EUID == 0 ]]; then
+    echo "Use an unprivileged user in a disposable, offline build environment." >&2
+    exit 1
+fi
+[[ $# == 2 ]] || { echo "Usage: $0 INPUTS NEW_OUTPUT" >&2; exit 2; }
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1797897600 XBPS_ARCH=x86_64 GIT_NO_LAZY_FETCH=1
+[[ $(awk -F: 'NR>2 {gsub(/[[:space:]]/,"",$1);print $1}' /proc/net/dev) == lo ]]
+[[ $(wc -l </proc/net/route) -le 1 ]]
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+mkdir -m 700 -- "$out"
+repo="$out/hostdir/binpkgs/frozen-player"
+src="$out/hostdir/sources/parole-4.20.1"
+tree="$out/void-build-tree"
+master="$out/masterdir"
+mkdir -p "$repo" "$src" "$tree" "$out/tools" "$out/inputs"
+while read -r _ file; do
+    test -f "$inputs/$file" && test ! -L "$inputs/$file" || exit 1
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/sources.sha256"
+cd "$out/inputs"
+sha256sum --strict -c "$recipe/sources.sha256"
+cp --reflink=auto parole-4.20.1.tar.xz "$src/"
+bsdtar -xf xbps-static-static-0.60.4_1.x86_64-musl.tar.xz -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import hashlib, plistlib, sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+data = plistlib.loads(key.read_bytes())["public-key"]
+if hashlib.sha256(data).hexdigest() != "82245eb3db6b89e2bc93a8a308d2cd06557aaf62c638eab5d9672de0a05612ee":
+    sys.exit("Wrong Void trust anchor")
+(out / "void.pem").write_bytes(data)
+PY
+bsdtar -xf void-packages-1183ba140660ff38f736eddb31bc530c684f30fd.tar -C "$tree"
+GIT_CEILING_DIRECTORIES="$out" git -C "$tree" apply --no-index --whitespace=error "$recipe/context.patch"
+install -Dm644 "$recipe/single-inhibitor.patch" "$tree/srcpkgs/parole/patches/single-inhibitor.patch"
+install -Dm644 "$recipe/Juniper-changes" "$tree/srcpkgs/parole/files/Juniper-changes"
+(cd "$tree" && sha256sum --strict -c "$recipe/patched.sha256")
+while read -r _ file; do
+    test -f "$inputs/packages/$file" && test ! -L "$inputs/packages/$file" || exit 1
+    cp --reflink=auto -- "$inputs/packages/$file" "$repo/$file"
+done < "$recipe/toolchain.sha256"
+cd "$repo"
+sha256sum --strict --quiet -c "$recipe/toolchain.sha256"
+for file in *.xbps; do
+    openssl dgst -sha256 -verify "$out/void.pem" -signature "$file.sig2" "$file" >/dev/null
+    version=${file%.x86_64.xbps}
+    printf '%s\n' "${version%.noarch.xbps}"
+done | sort > "$out/expected"
+test "$(wc -l < "$out/expected")" -eq 320
+xbps-rindex -a ./*.xbps > "$out/index.log" 2>&1
+cd "$tree"
+args=(-A x86_64 -N -r frozen-player -H "$out/hostdir" -m "$master")
+./xbps-src "${args[@]}" binary-bootstrap > "$out/bootstrap.log" 2>&1
+mapfile -t roots < "$recipe/roots"
+test "${roots[0]}" = base-chroot-0.67_4
+unshare --map-root-user --net -- xbps-install -r "$master" -i -R "$repo" -Uy "${roots[@]:1}" > "$out/install.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" || $1=="uu" {print $2}' | sort > "$out/unpacked"
+cmp "$out/expected" "$out/unpacked"
+unshare --map-root-user --net -- xbps-reconfigure --all -r "$master" > "$out/configure.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" {print $2}' | sort > "$out/configured-final"
+cmp "$out/expected" "$out/configured-final"
+./xbps-src "${args[@]}" -I -1 -C -j4 pkg parole > "$out/compile.log" 2>&1
+cd "$repo"
+package=parole-4.20.1_2.x86_64.xbps
+sha256sum "$package" | tee "$out/result.sha256"
+printf '%s  %s\n' e9663ddc279c22e75c91782903fc6f55b90cf233685f61ea81cd164b7fdcb5ce "$package" |
+    sha256sum --strict -c -

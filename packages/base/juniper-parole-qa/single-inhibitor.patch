@@ -1,0 +1,90 @@
+--- a/src/parole-player.c
++++ b/src/parole-player.c
+@@ -1507,38 +1507,30 @@
+ }
+
+ #ifdef ENABLE_X11
++/* Juniper Xfce, 2026-12-26. A second inhibitor can save the already
++ * suppressed X timeout and restore zero when video playback finishes. */
++static void
++parole_player_release_inhibitor(ParolePlayer *player) {
++    guint32 cookie = player->priv->inhibit_cookie;
++
++    player->priv->inhibit_cookie = 0;
++    if (cookie != 0 && player->priv->connection != NULL)
++        parole_power_manager_uninhibit(player->priv->connection, cookie);
++}
++
+ static void
+ parole_player_reset_saver_changed(ParolePlayer *player, const ParoleStream *stream) {
+-    gboolean reset_saver;
+-
+-    TRACE("Start");
+-
+-    g_object_get(G_OBJECT(player->priv->conf),
+-                  "reset-saver", &reset_saver,
+-                  NULL);
+-
+-    if ( !reset_saver ) {
+-        parole_screen_saver_uninhibit(player->priv->screen_saver, GTK_WINDOW(player->priv->window));
+-        if (player->priv->inhibit_cookie > 0)
+-            parole_power_manager_uninhibit (player->priv->connection, player->priv->inhibit_cookie);
+-        player->priv->inhibit_cookie = 0;
+-    } else if ( player->priv->state ==  PAROLE_STATE_PLAYING ) {
+-        gboolean has_video;
+-
+-        g_object_get(G_OBJECT(stream),
+-                      "has-video", &has_video,
+-                      NULL);
+-
+-        if ( has_video ) {
+-            parole_screen_saver_inhibit (player->priv->screen_saver, GTK_WINDOW(player->priv->window));
+-            if (player->priv->inhibit_cookie == 0)
+-                player->priv->inhibit_cookie = parole_power_manager_inhibit (player->priv->connection);
+-        }
+-    } else {
+-        parole_screen_saver_uninhibit(player->priv->screen_saver, GTK_WINDOW(player->priv->window));
+-        if (player->priv->inhibit_cookie > 0)
+-            parole_power_manager_uninhibit (player->priv->connection, player->priv->inhibit_cookie);
+-        player->priv->inhibit_cookie = 0;
++    gboolean reset_saver = FALSE;
++    gboolean has_video = FALSE;
++
++    g_object_get(G_OBJECT(player->priv->conf), "reset-saver", &reset_saver, NULL);
++    if (reset_saver && player->priv->state == PAROLE_STATE_PLAYING && stream != NULL)
++        g_object_get(G_OBJECT(stream), "has-video", &has_video, NULL);
++
++    if (!has_video) {
++        parole_player_release_inhibitor(player);
++    } else if (player->priv->connection != NULL && player->priv->inhibit_cookie == 0) {
++        player->priv->inhibit_cookie = parole_power_manager_inhibit(player->priv->connection);
+     }
+ }
+ #endif
+@@ -1694,11 +1686,10 @@
+
+ static void
+ parole_player_error_cb(ParoleGst *gst, const gchar *error, ParolePlayer *player) {
++#ifdef ENABLE_X11
++    parole_player_release_inhibitor(player);
++#endif
+     parole_dialog_error(GTK_WINDOW(player->priv->window), _("GStreamer backend error"), error);
+-#ifdef ENABLE_X11
+-    if (player->priv->screen_saver != NULL)
+-        parole_screen_saver_uninhibit(player->priv->screen_saver, GTK_WINDOW(player->priv->window));
+-#endif
+     parole_player_stopped(player);
+ }
+
+@@ -2403,7 +2394,10 @@
+     g_object_unref(player->priv->conf);
+     g_object_unref(player->priv->video_filter);
+     g_object_unref(player->priv->disc);
+-    g_object_unref(player->priv->connection);
++#ifdef ENABLE_X11
++    parole_player_release_inhibitor(player);
++#endif
++    g_clear_object(&player->priv->connection);
+
+ #ifdef ENABLE_X11
+     if (player->priv->screen_saver != NULL)

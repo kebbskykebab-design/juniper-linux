@@ -1,0 +1,12 @@
+#!/bin/sh
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+PF_CUSTOM_ASCII=${PF_CUSTOM_ASCII-/usr/share/juniper/logo-small.txt}
+PF_INFO=${PF_INFO-'ascii title os kernel uptime shell de wm cpus memory'}
+PF_SEP=${PF_SEP-': '}
+export PF_CUSTOM_ASCII PF_INFO PF_SEP
+
+# Let Pfetch query the account and hostname instead of using a stale environment.
+unset USER HOSTNAME
+exec /usr/libexec/juniper/pfetch "$@"

@@ -1,0 +1,16 @@
+.milestone-*/
+/.juniper-build/
+
+# Locally staged upstream inputs: redistribution review is pending.
+/packages/base/juniper-base-files/files/etc/colors/DIR_COLORS
+/packages/base/juniper-base-files/files/etc/colors/DIR_COLORS.256color
+/packages/base/juniper-base-files/files/etc/colors/DIR_COLORS.xterm
+/packages/base/juniper-base-files/files/etc/crypttab
+/packages/base/juniper-base-files/files/etc/inputrc
+/packages/base/juniper-base-files/files/etc/profile
+/packages/base/juniper-base-files/files/etc/profile.d/colorls.sh
+/packages/base/juniper-base-files/files/usr/bin/vkpurge
+/packages/base/juniper-base-files/files/usr/lib/modprobe.d/blacklist.conf
+/packages/base/juniper-base-files/files/usr/share/man/man8/vkpurge.8
+/packages/base/juniper-base-files/files/usr/share/zsh/site-functions/_vkpurge
+.juniper-stage-*

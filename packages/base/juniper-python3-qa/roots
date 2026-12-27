@@ -1,0 +1,17 @@
+base-chroot-0.67_4
+pkg-config
+autoconf-archive
+automake
+libffi-devel
+readline-devel
+gdbm-devel
+openssl-devel
+expat-devel
+sqlite-devel
+bzip2-devel
+zlib-devel
+liblzma-devel
+libzstd-devel
+libxcrypt-devel
+ca-certificates
+iana-etc

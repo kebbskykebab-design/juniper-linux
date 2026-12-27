@@ -1,0 +1,61 @@
+--- a/srcpkgs/gst-plugins-bad1/template
++++ b/srcpkgs/gst-plugins-bad1/template
+@@ -1,17 +1,17 @@
+ # Template file for 'gst-plugins-bad1'
+ pkgname=gst-plugins-bad1
+-version=1.26.5
+-revision=2
++version=1.28.9
++revision=3
+ build_helper="gir"
+ build_style=meson
+-configure_args="-Dpackage-origin=https://voidlinux.org -Ddoc=disabled
++configure_args="-Dpackage-origin=https://voidlinux.org -Ddoc=disabled -Dfdkaac=disabled -Dwebrtc=disabled
+  -Dopencv=disabled -Dmsdk=disabled -Dopensles=disabled
+  -Dtinyalsa=disabled -Dwasapi=disabled -Ddc1394=disabled
+  -Diqa=disabled -Dlibde265=disabled -Dmpeg2enc=disabled
+  -Dmplex=disabled -Dmusepack=disabled -Dopenexr=disabled
+  -Dopenmpt=disabled -Dopenni2=disabled -Dsctp=disabled
+  -Dsrt=disabled -Dteletext=disabled -Dvoaacenc=disabled -Dvoamrwbenc=disabled
+- -Dwildmidi=disabled -Dwpe=disabled -Ddirectfb=disabled
++ -Dwildmidi=disabled -Dwpe=disabled -Ddirectfb=disabled -Dgpl=enabled
+  $(vopt_feature gme gme) $(vopt_feature gir introspection) -Dneon=disabled"
+ hostmakedepends="automake gettext libtool pkg-config python3 glib-devel
+  orc $(vopt_if wayland wayland-devel)"
+@@ -24,7 +24,7 @@
+  soundtouch-devel opus-devel libwebp-devel $(vopt_if wayland wayland-devel) x265-devel
+  libsrtp-devel libopenal-devel gtk+3-devel libnice-devel libbluetooth-devel
+  libgudev-devel libusb-devel libaom-devel libbs2b-devel chromaprint-devel
+- fdk-aac-devel flite-devel fluidsynth-devel liblrdf-devel ladspa-sdk
++ flite-devel fluidsynth-devel liblrdf-devel ladspa-sdk
+  lilv-devel lv2 libopenjpeg2-devel sbc-devel spandsp-devel vulkan-loader-devel
+  webrtc-audio-processing-devel libzbar-devel ffmpeg6-devel nv-codec-headers
+  srt-devel libva-devel openh264-devel
+@@ -36,7 +36,7 @@
+ homepage="https://gstreamer.freedesktop.org"
+ changelog="https://gstreamer.freedesktop.org/releases/${version%.*}/#${version}"
+ distfiles="https://gstreamer.freedesktop.org/src/gst-plugins-bad/gst-plugins-bad-${version}.tar.xz"
+-checksum=9890f262f3b2a9564dcb629e9eb697d77b93d1f71897eda1a8170b7dcfe73294
++checksum=4a4e0b7bf84f868378c48f143a7ac3a98923b488a5b74f1a35ba46bc3c43f6b1
+
+ build_options="gir gme libvpl wayland"
+ build_options_default="gir wayland"
+--- a/common/shlibs
++++ b/common/shlibs
+@@ -1883,6 +1883,7 @@
+ libQt5WebKit.so.5 qt5-webkit-5.6.0_1
+ libQt5WebKitWidgets.so.5 qt5-webkit-5.6.0_1
+ libx265.so.215 x265-4.1_1
++libx265.so.216 x265-4.2_1
+ libQt5Xdg.so.3 libqt5xdg-3.2.0_1
+ libQt5XdgIconLoader.so.3 libqt5xdg-3.2.0_1
+ libQt6Xdg.so.4 libqtxdg-4.0.0_1
+@@ -3756,7 +3757,7 @@
+ libceres.so.3 ceres-solver-2.1.0_1
+ libgraphene-1.0.so.0 graphene-1.8.2_1
+ libflite.so.1 flite-2.1_1
+-libflite_cmu_us_kal.so.1 flite-2.1_1
++libflite_cmu_us_kal.so.1 flite-2.2_1
+ libflite_usenglish.so.1 flite-2.1_1
+ libflite_cmulex.so.1 flite-2.1_1
+ libflite_cmu_us_kal16.so.1 flite-2.2_1
