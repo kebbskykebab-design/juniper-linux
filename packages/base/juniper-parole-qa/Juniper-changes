@@ -1,0 +1,9 @@
+Juniper Linux, 26 December 2026
+
+This QA build modifies Parole 4.20.1 for Juniper's Xfce desktop. In X11
+sessions video playback uses the power manager's D-Bus inhibitor without
+also invoking xdg-screensaver. The player releases its own request when
+video stops, playback fails or the player closes. If the service is
+unavailable the desktop's configured idle behavior remains in effect.
+
+The upstream GPL terms and credits accompany this package.

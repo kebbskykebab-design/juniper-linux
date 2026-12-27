@@ -1,0 +1,71 @@
+Subject: [PATCH] Build CPython 3.14.11 without PGO and run the focused QA suites
+
+Base commit 1183ba140660ff38f736eddb31bc530c684f30fd. Check the resulting recipe against patched.sha256.
+
+--- a/srcpkgs/python3/template
++++ b/srcpkgs/python3/template
+@@ -5,7 +5,7 @@
+ # - coccinelle
+ #
+ pkgname=python3
+-version=3.14.2
++version=3.14.11
+ revision=2
+ build_style="gnu-configure"
+ configure_args="--enable-shared --enable-ipv6
+@@ -13,7 +13,7 @@
+  --with-dbmliborder=gdbm:ndbm --with-system-expat
+  --without-ensurepip ac_cv_working_tzset=yes"
+ pycompile_dirs="${py3_lib}"
+-hostmakedepends="pkgconf autoconf-archive automake"
++hostmakedepends="pkg-config autoconf-archive automake"
+ makedepends="libffi-devel readline-devel gdbm-devel openssl-devel
+  expat-devel sqlite-devel bzip2-devel zlib-devel liblzma-devel libzstd-devel"
+ depends="ca-certificates"
+@@ -27,7 +27,7 @@
+  https://www.python.org/ftp/python/${version%rc*}/Python-${version}.tar.xz
+  ${KERNEL_SITE}/bluetooth/${_bluez}.tar.xz
+ "
+-checksum="ce543ab854bc256b61b71e9b27f831ffd1bfd60a479d639f8be7f9757cf573e9
++checksum="700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335
+  830fed1915c5d375b8de0f5e6f45fcdea0dcc5ff5ffb3d31db6ed0f00d73c5e3"
+ skip_extraction="${_bluez}.tar.xz"
+
+@@ -42,10 +42,8 @@
+
+ if [ "$CROSS_BUILD" ]; then
+-	hostmakedepends+=" python3"
+-	configure_args+=" --with-build-python=python${py3_ver}"
+-	configure_args+=" ac_cv_broken_sem_getvalue=no"
+-else
+-	configure_args+=" --enable-optimizations"
++	hostmakedepends+=" python3"
++	configure_args+=" --with-build-python=python${py3_ver}"
++	configure_args+=" ac_cv_broken_sem_getvalue=no"
+ fi
+
+ post_extract() {
+@@ -116,10 +114,15 @@
+ }
+
+ do_install() {
+-	make DESTDIR=${DESTDIR} install maninstall
+-
+-	# Put the license in the usual location and remove from the libdir
+-	# to prevent the XBPS trigger from attempting to byte-compile it
+-	vlicense LICENSE
+-	rm ${DESTDIR}/${py3_lib}/LICENSE.txt
++	# Run the focused upstream suites on the newly built interpreter.
++	LD_LIBRARY_PATH="$PWD" ./python -m test -j2 test_http_cookies test_http_cookiejar \
++		test_gzip test_tarfile test_zipfile test_hashlib test_pyexpat test_lzma
++
++	make DESTDIR=${DESTDIR} install maninstall
++
++	# Put the license in the usual location and remove from the libdir
++	# to prevent the XBPS trigger from attempting to byte-compile it
++	vlicense LICENSE
++	vlicense "$FILESDIR/Juniper-changes"
++	rm ${DESTDIR}/${py3_lib}/LICENSE.txt
+
+--
+Juniper Linux 0.4 QA

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Split the staged GNU build into the existing XBPS package owners.
+set -euo pipefail
+if [[ $# != 1 ]]; then
+    echo "Usage: $0 GRUB_BUILD_OUTPUT" >&2
+    exit 2
+fi
+out=$(realpath -e -- "$1")
+base="$out/build/efi-files"
+efi="$out/build/efi-package"
+old="$out/inputs/grub-2.12_2.x86_64.xbps"
+mkdir -p "$efi/usr/lib/grub"
+mv -- "$base/usr/lib/grub/x86_64-efi" "$efi/usr/lib/grub/"
+install -m 755 "$out/build/pc-files/usr/bin/grub-bios-setup" "$base/usr/bin/"
+mv -- "$out/build/pc-files/usr/lib/grub/i386-pc" "$base/usr/lib/grub/"
+
+# Retain the Void kernel hooks and configuration layout from the pinned input.
+bsdtar -xf "$old" -C "$base" ./etc/default/grub ./etc/kernel.d/post-install/50-grub \
+    ./etc/kernel.d/post-remove/50-grub ./usr/bin/update-grub ./INSTALL ./REMOVE
+sed -i 's/GRUB_DISTRIBUTOR="Void"/GRUB_DISTRIBUTOR="Juniper"/
+s@#GRUB_BACKGROUND=/usr/share/void-artwork/splash.png@# GRUB_BACKGROUND may name a local GRUB-compatible image.@' \
+    "$base/etc/default/grub"
+install -Dm644 "$out/build/grub-2.16/COPYING" "$base/usr/share/licenses/grub/COPYING"
+rm -f -- "$base/usr/share/info/dir"
+for file in "$base"/usr/share/info/*.info*; do gzip -n -- "$file"; done
+mapfile -t info_files < <(cd "$base" && find usr/share/info -name '*.gz' -printf '/%p\n' | sort)
+sed -i "s@^export info_files=.*@export info_files=\"${info_files[*]}\"@" "$base"/{INSTALL,REMOVE}
+
+for module in erofs f2fs nilfs2; do
+    for tree in "$base/usr/lib/grub/i386-pc" "$efi/usr/lib/grub/x86_64-efi"; do
+        test ! -e "$tree/$module.mod"
+        if grep -Eq "^$module(:|$)" "$tree"/{fs.lst,moddep.lst}; then
+            echo "Unexpected GRUB filesystem in the module inventory: $module" >&2
+            exit 1
+        fi
+    done
+done
+# Record the dynamic linkage before writing the XBPS dependency metadata.
+for file in "$base"/usr/bin/grub-*; do
+    if readelf -h "$file" >/dev/null 2>&1; then
+        printf '%s\n' "${file##*/}"
+        readelf -d "$file" | sed -n '/(NEEDED)/p'
+        readelf -V "$file" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu || true
+    fi
+done > "$out/host-elf.txt"
+max_glibc=$(grep -oE 'GLIBC_[0-9.]+' "$out/host-elf.txt" | cut -d_ -f2 | sort -V | tail -n 1)
+[[ "$(printf '%s\n' "$max_glibc" 2.41 | sort -V | tail -n 1)" == 2.41 ]]
+needed=$(sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' "$out/host-elf.txt" | sort -u | paste -sd ' ')
+[[ "$needed" == 'libc.so.6 libdevmapper.so.1.02 libfuse.so.2 liblzma.so.5' ]] || {
+    echo "Review the changed GRUB shared-library requirements: $needed" >&2
+    exit 1
+}
+(cd "$base" && find etc/default etc/grub.d -type f -printf '/%p\n' | sort) > "$out/conffiles"
+mapfile -t configs < "$out/conffiles"
+find "$base" "$efi" -mindepth 1 -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+cd "$out/packages"
+common=(-A x86_64 -m 'Juniper Linux' -H https://www.gnu.org/software/grub/ -l GPL-3.0-or-later)
+xbps-create "${common[@]}" -n grub-2.16_1 -s 'GNU GRUB with Juniper Linux defaults' \
+    -F "${configs[*]}" -D 'os-prober>=0 liblzma>=5.0.0_1 device-mapper>=2.02.110_1 glibc>=2.41_1 fuse>=2.8.1_1' \
+    -C 'grub-x86_64-efi<2.16_1' --shlib-requires "$needed" "$base"
+xbps-create "${common[@]}" -n grub-x86_64-efi-2.16_1 -s 'GNU GRUB x86_64 EFI modules for Juniper Linux' \
+    -D 'grub-2.16_1 dosfstools>=0 efibootmgr>=0' "$efi"

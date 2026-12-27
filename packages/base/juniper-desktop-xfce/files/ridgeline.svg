@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>Ridgeline at dawn — Juniper Linux</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#132e39"/><stop offset=".54" stop-color="#568481"/><stop offset="1" stop-color="#d6b993"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#679589"/><stop offset="1" stop-color="#244c4b"/></linearGradient>
+    <path id="pine" d="M0 0l-8 30 5-2-12 23 8-3-17 25 13-5-20 27 25-8-1 22h8l-1-22 24 6-18-22 13 3-17-24 9 3-14-24 8 4z"/>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1375" cy="410" r="103" fill="#eed8aa"/>
+  <path fill="#718f85" d="M0 631l182-73 105 18 230-91 148 60 190-114 102 51 165-92 173 128 116-78 139 43 193-115 177 91v321H0z"/>
+  <path fill="#456e68" d="M0 560l150 37 225-79 173 99 190-39 150 50 215-67 156 24 134-45 155 35 211-101 161 31v242H0z"/>
+  <path fill="#2c5956" d="M0 609q170-23 310 48t320 28q135-50 277-13t288-10q132-45 279-30t446-68v243H0z"/>
+  <path fill="url(#water)" d="M0 708q530-30 910-6t1010-11v389H0z"/>
+  <g fill="none" stroke="#c2c29c" opacity=".45" stroke-linecap="round">
+    <path d="M1181 727h221m-165 15h260m-310 24h173m-37 27h160m-268 26h112m-61 33h93"/>
+  </g>
+  <path fill="#214641" d="M0 670q202 41 335 138t334 88q-134 7-279 52L0 1010z"/>
+  <path fill="#142f31" d="M0 827q165 46 329 138t445 115H0zm1920-112q-133 29-284 147t-343 147q204-11 345-61t282-49z"/>
+  <g fill="#142f31">
+    <use xlink:href="#pine" transform="translate(93 586) scale(2.8)"/>
+    <use xlink:href="#pine" transform="translate(175 705) scale(1.8)"/>
+    <use xlink:href="#pine" transform="translate(28 721) scale(1.7)"/>
+    <use xlink:href="#pine" transform="translate(1840 585) scale(1.65)"/>
+    <use xlink:href="#pine" transform="translate(1785 665) scale(1.1)"/>
+  </g>
+</svg>

@@ -1,0 +1,232 @@
+path	license	attribution_scope
+.github/workflows/source-checks.yml	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+.gitignore	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+LICENSES/CC-BY-4.0.txt	CC0-1.0	Creative Commons legal code public domain dedication, no trademark grant
+LICENSES/GPL-3.0-or-later.txt	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+LICENSES/path-map.tsv	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+LICENSES/upstream/debian-glibc/copyright	LicenseRef-Upstream-Notice	Exact upstream notice; original terms preserved
+LICENSES/upstream/ffmpeg/COPYING.LGPLv2.1	LicenseRef-FSF-Verbatim	Exact upstream notice; original terms preserved
+LICENSES/upstream/ffmpeg/CREDITS	LicenseRef-Upstream-Notice	Exact upstream notice; original terms preserved
+LICENSES/upstream/ffmpeg/LICENSE.md	LicenseRef-Upstream-Notice	Exact upstream notice; original terms preserved
+LICENSES/upstream/glibc/COPYING	LicenseRef-FSF-Verbatim	Exact upstream notice; original terms preserved
+LICENSES/upstream/glibc/COPYING.LIB	LicenseRef-FSF-Verbatim	Exact upstream notice; original terms preserved
+LICENSES/upstream/glibc/LICENSES	LicenseRef-Upstream-Notice	Exact upstream notice; original terms preserved
+LICENSES/upstream/grub/COPYING	LicenseRef-FSF-Verbatim	Exact upstream notice; original terms preserved
+LICENSES/upstream/parole/COPYING	LicenseRef-FSF-Verbatim	Exact upstream notice; original terms preserved
+LICENSES/upstream/void/COPYING	BSD-2-Clause	Exact upstream notice; original terms preserved
+LICENSING.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+SOURCE-STATUS.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+bootstrap/build-root-x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/candidate-0.4-qa.tsv	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/components-0.4-qa.tsv	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/fetch.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/host-tools.fedora44	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/installed-grub-inputs.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/maintenance-0.4-qa.tsv	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/refresh-0.4-qa.tsv	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/seed-refresh-0.3-reference.json	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/verify-seed-delta.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/void-base-files-stage.json	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/void-packages.commit	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+bootstrap/xfce-x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+docs/branding.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/installer-acceptance-0.4.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/public-development.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/release-0.4-rc.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/reproducible-builds.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/source-packages-0.4.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/void-base-files-staging.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/void-build.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/README.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-base-files/INSTALL	BSD-2-Clause AND GPL-3.0-or-later	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/README.md	CC-BY-4.0	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/build	BSD-2-Clause AND GPL-3.0-or-later	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/fstab	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/group	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/host.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/hosts	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/issue	BSD-2-Clause AND GPL-3.0-or-later	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/ld.so.conf.d/lib32.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/nsswitch.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/passwd	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/profile.d/locale.sh	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/securetty	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/skel/.bash_logout	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/skel/.bash_profile	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/skel/.bashrc	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/skel/.inputrc	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/subgid	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/etc/subuid	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/bin/lsb_release	BSD-2-Clause AND GPL-3.0-or-later	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/dracut/dracut.conf.d/00-void.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/modprobe.d/usb-load-ehci-first.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/sysctl.d/10-void-user.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/sysctl.d/10-void.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/sysctl.d/20-bpf.conf	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/udev/rules.d/66-kvm.rules	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/lib/udev/rules.d/90-usbmon.rules	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/share/licenses/Apache-2.0	LicenseRef-Standard-License-Document	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/Artistic	LicenseRef-Standard-License-Document	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/BSD	BSD-3-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/files/usr/share/licenses/GFDL-1.2	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/GFDL-1.3	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/GPL-1	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/GPL-2	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/GPL-3	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/LGPL-2	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/LGPL-2.1	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/LGPL-3	LicenseRef-FSF-Verbatim	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/MPL-1.1	LicenseRef-Standard-License-Document	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/MPL-2.0	LicenseRef-Standard-License-Document	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/OFL-1.1	LicenseRef-Standard-License-Document	Exact licensed/reproduction notice text; not software license
+packages/base/juniper-base-files/files/usr/share/licenses/juniper-base-files/COPYING	BSD-2-Clause	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-base-files/manifest	GPL-3.0-or-later	Void pinned source and COPYING; original configuration only as applicable; see LICENSING.md
+packages/base/juniper-boot-defaults/build	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-branding/files/ARTWORK-NOTICE	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-branding/files/fastfetch.jsonc	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/hyfetch.json	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/juniper-fetch	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/juniper-migrate-hostname	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/juniper-motd	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/motd.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/prompt.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/screenfetch-logo.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/small-logo.awk	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/ARTWORK-NOTICE	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-desktop-xfce/files/greeter.conf	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/gtk.css	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/panel.xml	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/ridgeline.svg	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-desktop-xfce/files/seat.conf	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/session.desktop	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/session.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/wallpaper.desktop	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/files/xsettings.xml	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-desktop-xfce/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/Juniper-changes	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-ffmpeg6-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/outputs.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/prepare.py	BSD-2-Clause AND GPL-3.0-or-later AND LGPL-2.1-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-ffmpeg6-qa/roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-ffmpeg6-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/context.patch	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-gst-plugins-bad1-qa/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/security/context.patch	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-gst-plugins-bad1-qa/security/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/security/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-gst-plugins-bad1-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/build-roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/dsa-6693.patch	GPL-2.0-or-later AND LGPL-2.1-or-later	GNU glibc + Debian exact patch terms; LICENSES/upstream/glibc and debian-glibc; see LICENSING.md
+packages/base/juniper-installed-glibc/package	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/production.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-glibc/stable-security.patch	GPL-2.0-or-later AND LGPL-2.1-or-later	GNU glibc + Debian exact patch terms; LICENSES/upstream/glibc and debian-glibc; see LICENSING.md
+packages/base/juniper-installed-grub/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-grub/build-packages	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-grub/package	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-grub/restrict-filesystems.patch	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-grub/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-grub/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/build-roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/refresh-runtime.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/refresh.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-installed-pam/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/JUNIPER-CHANGES	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-openssl-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/guest-init.c	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/runtime.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/template.patch	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-openssl-qa/test-target	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-openssl-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-parole-qa/Juniper-changes	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-parole-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-parole-qa/context.patch	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-parole-qa/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-parole-qa/roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-parole-qa/single-inhibitor.patch	GPL-2.0-or-later AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-parole-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-parole-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-pfetch/UPSTREAM-LICENSE	MIT	Pfetch upstream MIT; see LICENSING.md
+packages/base/juniper-pfetch/files/juniper-pfetch	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-pfetch/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-python3-qa/Juniper-changes	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-python3-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-python3-qa/context.patch	BSD-2-Clause AND GPL-3.0-or-later	Upstream contexts and Juniper contributions distinct; exact notices in LICENSES/upstream; see LICENSING.md
+packages/base/juniper-python3-qa/patched.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-python3-qa/roots	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-python3-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-python3-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-release/files/ARTWORK-NOTICE	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+packages/base/juniper-release/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/juniper-release/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+rootfs/etc/hostname	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+rootfs/etc/os-release	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+rootfs/usr/share/juniper/logo.txt	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+rootfs/usr/share/juniper/version	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/bootstrap-void-build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/build-image	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/build-installer	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/build-installer-media	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/build-installer-qa.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/build-repository	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/candidate_inputs.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/compare-release-payloads.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/installer-console	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/installer-menu	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/installer-vm.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/juniper-install	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/provision-guest	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/release-inventory.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/setup-void-build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/stage-account-names.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/stage-install-payload	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/sync-packages.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/test-installer-ci	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+scripts/test-installer-usb-ci	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/base-files.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/boot.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/branding-packages.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/branding-vm.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/candidate-inputs.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/candidate-lock.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/fetch-output.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/fetch-x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/glibc-source.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/identity-04-upgrade.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/identity-upgrade.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installed-glibc-upgrade.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installed-grub-inputs.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installed-grub.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installer-existing-disk.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installer-grub-staging.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installer-payload.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installer-usb.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/installer.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/kernel-x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/offline-upgrade.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/optical-image-reproducibility	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/release-binding-04.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/release-identity.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/release-payloads.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/sync-packages.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_installer_menu_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_release_inventory_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_seed_delta_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_stage_void_base_files.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/usb-image-reproducibility	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/void-build.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tools/generate-juniper-panel.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tools/stage-void-base-files.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant

@@ -1,0 +1,21 @@
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+pkgname=juniper-pfetch
+version=1.11.0
+revision=2
+wrksrc="pfetch-edb1a9aed4ca3eda5364f29a21ab231507b40346"
+depends="juniper-branding>=0.1_5"
+short_desc="Pfetch system information with the compact Juniper logo"
+maintainer="Juniper Linux"
+license="MIT AND GPL-3.0-or-later"
+homepage="https://github.com/Un1q32/pfetch"
+distfiles="https://codeload.github.com/Un1q32/pfetch/tar.gz/edb1a9aed4ca3eda5364f29a21ab231507b40346>juniper-pfetch-1.11.0.tar.gz"
+checksum=9d99d75995efa95e08d970895f4abddc91da86f0aa57535ad9316a3b7e3b58ca
+
+do_install() {
+	install -Dm755 "$FILESDIR/juniper-pfetch" "$DESTDIR/usr/bin/juniper-pfetch"
+	install -Dm755 "$wrksrc/pfetch" "$DESTDIR/usr/libexec/juniper/pfetch"
+	install -Dm644 "$wrksrc/pfetch.1" "$DESTDIR/usr/share/man/man1/juniper-pfetch.1"
+	install -Dm644 "$wrksrc/LICENSE" "$DESTDIR/usr/share/licenses/juniper-pfetch/LICENSE"
+	install -Dm644 "$FILESDIR/GPL-3.0-or-later.txt" "$DESTDIR/usr/share/licenses/juniper-pfetch/GPL-3.0-or-later.txt"
+}

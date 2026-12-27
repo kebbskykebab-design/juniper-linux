@@ -1,0 +1,6 @@
+NAME="Juniper Linux"
+PRETTY_NAME="Juniper Linux 0.4"
+ID=juniper
+ID_LIKE=void
+VERSION="0.4"
+VERSION_ID="0.4"

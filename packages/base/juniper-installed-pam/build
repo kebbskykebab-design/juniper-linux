@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Build the installed Linux-PAM XBPS pair from offline, signed inputs.
+set -euo pipefail
+umask 022
+version=1.7.3
+epoch=1790269792
+lock=sources.sha256
+if [[ ${1:-} == --refresh-qa ]]; then
+    shift
+    version=1.7.4
+    epoch=1796144027
+    lock=refresh.sha256
+fi
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 [--refresh-qa] PINNED_INPUTS NEW_OUTPUT" >&2
+    exit 2
+fi
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+mkdir -m 700 -- "$out"
+export LC_ALL=C TZ=UTC XBPS_ARCH=x86_64 SOURCE_DATE_EPOCH=$epoch
+mkdir "$out"/{inputs,seed,tools,root,build,packages}
+[[ $(awk -F: 'NR>2 {gsub(/[[:space:]]/,"",$1);print $1}' /proc/net/dev) == lo ]]
+[[ $(wc -l </proc/net/route) -le 1 ]]
+while read -r hash file; do
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/$lock"
+(cd "$out/inputs" && sha256sum --strict -c "$recipe/$lock")
+(
+    cd "$out/inputs"
+    gpgv --status-fd 1 --keyring "$PWD/pam-release-keys.gpg" \
+        "Linux-PAM-$version.tar.xz.asc" "Linux-PAM-$version.tar.xz"
+) > "$out/source-signature.log" 2>&1
+awk '$2 == "VALIDSIG" && $3 == "FB3DCD19FF874735E4F61CE64E9FE8522F160EC2" &&
+     $NF == "7BECFE3AF7B280BB52FF77F104BA4521C996DDE1" { ok=1 } END { exit !ok }' "$out/source-signature.log"
+bsdtar -xf "$out/inputs/xbps-static-static-0.60.4_1.x86_64-musl.tar.xz" -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import plistlib
+import sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+(out / "void-public.pem").write_bytes(plistlib.loads(key.read_bytes())["public-key"])
+PY
+old="$out/inputs/pam-1.5.3_4.x86_64.xbps"
+while read -r hash file; do
+    cp --reflink=auto -- "$inputs/void/$file" "$out/seed/$file"
+done < "$recipe/toolchain.sha256"
+(
+    cd "$out/seed"
+    sha256sum --strict -c "$recipe/toolchain.sha256"
+    for package in *.xbps "$old"; do
+        openssl dgst -sha256 -verify "$out/void-public.pem" -signature "$package.sig2" "$package"
+    done
+) > "$out/void-verification.log"
+xbps-rindex -a "$out"/seed/*.xbps > "$out/index.log"
+mapfile -t roots < "$recipe/build-roots"
+unshare --map-root-user --net -- xbps-install -r "$out/root" -i -R "$out/seed" -Uy "${roots[@]}" \
+    > "$out/toolchain-install.log" 2>&1
+
+bsdtar -xf "$out/inputs/Linux-PAM-${version}.tar.xz" -C "$out/build"
+bsdtar -xf "$out/inputs/docbook5-xml_5.0.orig.tar.gz" -C "$out/build"
+cat > "$out/build/docbook-catalog.xml" <<'CATALOG'
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+  <nextCatalog catalog="/work/docbook5-xml-5.0.orig/docbook-5.0/catalog.xml"/>
+  <nextCatalog catalog="/usr/share/xsl-ns/docbook/catalog.xml"/>
+</catalog>
+CATALOG
+unshare --map-current-user --net -- bwrap --unshare-user --unshare-pid --die-with-parent \
+    --uid 0 --gid 0 --bind "$out/root" / --bind "$out/build" /work --dev /dev --proc /proc --tmpfs /tmp \
+    --clearenv --setenv PATH /usr/bin:/usr/sbin:/bin:/sbin --setenv LC_ALL C --setenv TZ UTC \
+    --setenv XML_CATALOG_FILES /work/docbook-catalog.xml \
+    --setenv version "$version" --setenv SOURCE_DATE_EPOCH "$SOURCE_DATE_EPOCH" \
+    --chdir /work -- /usr/bin/bash -s \
+    > "$out/build.log" 2>&1 <<'BUILD'
+set -euo pipefail
+gcc --version
+getconf GNU_LIBC_VERSION
+meson setup compiled Linux-PAM-${version} --wrap-mode=nodownload --prefix=/usr --sbindir=bin --libdir=lib \
+    --sysconfdir=/etc -Dsecuredir=/usr/lib/security -Dvendordir= \
+    -Db_lundef=true -Dbuildtype=release -Di18n=enabled -Ddocs=auto -Dxml-catalog=/work/docbook-catalog.xml \
+    -Dexamples=false \
+    -Daudit=disabled -Deconf=disabled -Dlogind=disabled -Delogind=disabled -Dopenssl=disabled \
+    -Dpwaccess=disabled -Dselinux=disabled -Dnis=disabled -Dpam_userdb=disabled \
+    -Dpam_unix=enabled -Dpam_lastlog=enabled
+meson compile -C compiled -j6
+if [[ $version == 1.7.4 ]]; then
+    # Linux-PAM README requires the deny-only fallback in the disposable test root.
+    mkdir -p /etc/pam.d
+    cat > /etc/pam.d/other <<'DENY'
+#%PAM-1.0
+auth required pam_deny.so
+account required pam_deny.so
+password required pam_deny.so
+session required pam_deny.so
+DENY
+    meson test -C compiled --no-rebuild --print-errorlogs
+fi
+DESTDIR=/work/staged meson install -C compiled --no-rebuild
+# The upstream documentation target gates this installed helper's manual on SELinux.
+helper=Linux-PAM-${version}/modules/pam_pwhistory/pwhistory_helper.8.xml
+xmllint --nonet --noout --xinclude --relaxng http://docbook.org/xml/5.0/rng/docbookxi.rng "$helper"
+xsltproc --nonet --xinclude -o /work/staged/usr/share/man/man8/pwhistory_helper.8 \
+    compiled/doc/custom-man.xsl "$helper"
+BUILD
+
+modules="$out/build/staged"
+libs="$out/build/libraries"
+mkdir -p "$libs/usr/lib"
+mv -- "$modules"/usr/lib/libpam*.so.* "$libs/usr/lib/"
+# The installed runtime pair does not own development headers or linker aliases.
+rm -r -- "$modules/usr/include" "$modules/usr/lib/pkgconfig"
+rm -rf -- "$modules/usr/share/man/man3" "$modules/usr/share/doc/Linux-PAM" "$modules/usr/lib/systemd"
+rm -f -- "$modules"/usr/lib/libpam*.so
+chmod 4755 "$modules/usr/bin/unix_chkpwd"
+bsdtar -xOqf "$old" ./INSTALL > "$modules/INSTALL"
+chmod 755 "$modules/INSTALL"
+install -Dm644 "$out/build/Linux-PAM-${version}/COPYING" "$modules/usr/share/licenses/pam/LICENSE"
+install -Dm644 "$out/build/Linux-PAM-${version}/COPYING" "$libs/usr/share/licenses/pam-libs/LICENSE"
+install -Dm644 "$out/build/Linux-PAM-${version}/NEWS" "$modules/usr/share/doc/pam/NEWS"
+python3 -B - "$old" "$modules" > "$out/conffiles" <<'PY'
+import plistlib
+import subprocess
+import sys
+from pathlib import Path
+old, staged = map(Path, sys.argv[1:])
+props = plistlib.loads(subprocess.check_output(["bsdtar", "-xOqf", old, "./props.plist"]))
+manifest = plistlib.loads(subprocess.check_output(["bsdtar", "-xOqf", old, "./files.plist"]))
+selinux_helper = {"/usr/bin/unix_update", "/usr/share/man/man8/unix_update.8"}
+payload = {row["file"] for entry in ("files", "links") for row in manifest.get(entry, [])}
+for path in sorted(payload - selinux_helper):
+    if path.startswith(("/usr/bin/", "/usr/lib/security/", "/usr/share/man/")):
+        if not (staged / path.lstrip("/")).is_file():
+            sys.exit(f"Missing installed PAM file: {path}")
+for path in props["conf_files"]:
+    if not (staged / path.lstrip("/")).is_file():
+        sys.exit(f"Missing PAM configuration file: {path}")
+    print(path)
+PY
+# Keep the SONAMEs on the same ABI.
+for soname in libpam.so.0 libpam_misc.so.0 libpamc.so.0; do test -e "$libs/usr/lib/$soname"; done
+mapfile -t conf_files < "$out/conffiles"
+find "$modules" "$libs" -mindepth 1 -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+cd "$out/packages"
+common=(-A x86_64 -m 'Juniper Linux' -H https://github.com/linux-pam/linux-pam -l BSD-3-Clause)
+xbps-create "${common[@]}" -n "pam-libs-${version}_1" -s 'Linux-PAM runtime libraries' \
+    -D 'glibc>=2.41_1' --shlib-requires 'libc.so.6' \
+    --shlib-provides 'libpam.so.0 libpam_misc.so.0 libpamc.so.0' "$libs"
+xbps-create "${common[@]}" -n "pam-${version}_1" -s 'Linux-PAM authentication modules for Juniper Linux' \
+    -D "glibc>=2.41_1 libxcrypt>=4.4.38_1 pam-base>=0.4_1 pam-libs-${version}_1" \
+    --shlib-requires 'ld-linux-x86-64.so.2 libc.so.6 libcrypt.so.2 libpam.so.0' \
+    -F "${conf_files[*]}" "$modules"
+sha256sum *.xbps > SHA256SUMS
+if [[ $version == 1.7.4 ]]; then
+    cmp SHA256SUMS "$recipe/refresh-runtime.sha256"
+fi

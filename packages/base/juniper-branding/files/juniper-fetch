@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+share=/usr/share/juniper
+tool=${1-fastfetch}
+if [ "$#" -gt 0 ]; then
+	shift
+fi
+
+case "$tool" in
+	-h|--help)
+		printf '%s\n' 'Usage: juniper-fetch [fastfetch|pfetch|neofetch|neowofetch|screenfetch|hyfetch] [options]'
+		exit 0 ;;
+	fastfetch|neofetch|neowofetch|screenfetch|hyfetch) program=$tool ;;
+	pfetch) program=juniper-pfetch ;;
+	*)
+		printf 'juniper-fetch: unknown fetch tool %s\n' "$tool" >&2
+		exit 2 ;;
+esac
+
+if ! command -v "$program" >/dev/null 2>&1; then
+	printf 'juniper-fetch: %s is not installed\n' "$program" >&2
+	exit 127
+fi
+
+# Some fetch tools prefer inherited labels even after the system hostname changes.
+unset USER HOSTNAME
+
+logo=$share/logo-small.txt
+case "$tool" in
+	fastfetch) exec "$program" --logo-type file-raw --logo "$logo" "$@" ;;
+	neofetch) exec "$program" --ascii "$logo" "$@" ;;
+	# Neowofetch also needs an explicit stdout mode to keep its art in pipes.
+	neowofetch) exec "$program" --stdout=off --ascii "$logo" "$@" ;;
+	screenfetch) exec "$program" -a "$share/screenfetch-logo.sh" "$@" ;;
+	hyfetch)
+		# Let explicit configuration and setup use Hyfetch's own defaults.
+		for option do
+			case "$option" in
+				-c|--config|-C*|--config-file|--config-file=*)
+					exec "$program" --ascii-file "$logo" "$@" ;;
+			esac
+		done
+		# Hyfetch's native and legacy runners look in different locations.
+		for config in "${XDG_CONFIG_HOME:-${HOME:-}/.config}/hyfetch.json" \
+			      "${HOME:-}/.config/hyfetch.json" "$share/hyfetch.json"; do
+			[ ! -e "$config" ] || break
+		done
+		exec "$program" --config-file "$config" --ascii-file "$logo" "$@" ;;
+	pfetch) exec "$program" "$@" ;;
+esac

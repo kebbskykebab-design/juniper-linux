@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Bootstrap a managed Void build root from the verified build-root cache.
+set -euo pipefail
+(( $# >= 1 && $# <= 2 )) || { echo "Usage: $0 CACHE [BUILD_ROOT]" >&2; exit 2; }
+project=$(cd "$(dirname "$0")/.." && pwd -P)
+cache=$(realpath -e -- "$1")/packages
+shift
+lock="$project/bootstrap/build-root-x86_64.sha256"
+fail() { echo "bootstrap-void-build: $*" >&2; exit 1; }
+(
+    cd "$cache"
+    while read -r digest path; do printf '%s  %s\n' "$digest" "${path##*/}"; done < "$lock" |
+        sha256sum --check --quiet --strict
+)
+tree=$("$project/scripts/setup-void-build" "$@")
+repo="$tree/hostdir/binpkgs/juniper-bootstrap"
+mkdir -p -- "$repo"
+declare -A locked=()
+archives=() missing=()
+while read -r _ path; do
+    name=${path##*/}
+    target="$repo/$name"
+    locked[$name]=1
+    if [[ -e $target || -L $target ]]; then
+        [[ -f $target && ! -L $target ]] && cmp -s -- "$cache/$name" "$target" ||
+            fail "Build input differs at $target"
+    else
+        missing+=("$name")
+    fi
+    archives+=("$target")
+done < "$lock"
+shopt -s nullglob
+for target in "$repo/"*.xbps; do
+    [[ ${locked[${target##*/}]+yes} ]] ||
+        fail "Archive outside the build lock at $target. Choose a fresh build directory."
+done
+for name in "${missing[@]}"; do
+    cp --no-clobber -- "$cache/$name" "$repo/$name"
+done
+XBPS_ARCH=x86_64 xbps-rindex -a -- "${archives[@]}"
+cd "$tree"
+./xbps-src -A x86_64 -N -r juniper-bootstrap binary-bootstrap

@@ -1,0 +1,92 @@
+--- a/Makefile.util.def
++++ b/Makefile.util.def
+@@ -101,11 +101,9 @@
+   common = grub-core/fs/cpio_be.c;
+   common = grub-core/fs/odc.c;
+   common = grub-core/fs/newc.c;
+-  common = grub-core/fs/erofs.c;
+   common = grub-core/fs/ext2.c;
+   common = grub-core/fs/fat.c;
+   common = grub-core/fs/exfat.c;
+-  common = grub-core/fs/f2fs.c;
+   common = grub-core/fs/fshelp.c;
+   common = grub-core/fs/hfs.c;
+   common = grub-core/fs/hfsplus.c;
+@@ -118,7 +116,6 @@
+   common = grub-core/fs/minix_be.c;
+   common = grub-core/fs/minix2_be.c;
+   common = grub-core/fs/minix3_be.c;
+-  common = grub-core/fs/nilfs2.c;
+   common = grub-core/fs/ntfs.c;
+   common = grub-core/fs/ntfscomp.c;
+   common = grub-core/fs/reiserfs.c;
+@@ -899,12 +896,6 @@
+
+ script = {
+   testcase = native;
+-  name = erofs_test;
+-  common = tests/erofs_test.in;
+-};
+-
+-script = {
+-  testcase = native;
+   name = ext234_test;
+   common = tests/ext234_test.in;
+ };
+@@ -955,18 +946,6 @@
+   testcase = native;
+   name = xfs_test;
+   common = tests/xfs_test.in;
+-};
+-
+-script = {
+-  testcase = native;
+-  name = f2fs_test;
+-  common = tests/f2fs_test.in;
+-};
+-
+-script = {
+-  testcase = native;
+-  name = nilfs2_test;
+-  common = tests/nilfs2_test.in;
+ };
+
+ script = {
+--- a/grub-core/Makefile.core.def
++++ b/grub-core/Makefile.core.def
+@@ -1533,11 +1533,6 @@
+ };
+
+ module = {
+-  name = erofs;
+-  common = fs/erofs.c;
+-};
+-
+-module = {
+   name = ext2;
+   common = fs/ext2.c;
+ };
+@@ -1553,11 +1548,6 @@
+ };
+
+ module = {
+-  name = f2fs;
+-  common = fs/f2fs.c;
+-};
+-
+-module = {
+   name = fshelp;
+   common = fs/fshelp.c;
+ };
+@@ -1615,11 +1605,6 @@
+ module = {
+   name = minix3_be;
+   common = fs/minix3_be.c;
+-};
+-
+-module = {
+-  name = nilfs2;
+-  common = fs/nilfs2.c;
+ };
+
+ module = {

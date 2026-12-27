@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Build Juniper revisions of the three x86_64 packages that own boot defaults."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import tempfile
+
+# Authorize these exact binary inputs. Keep upstream package names for XBPS upgrades.
+inputs = {
+    "runit-void-20250212_4": "d4b00f07533b15711eee9c2b510bcdafaaad2e9fa02570bec90e3ef7829f37f5",
+    "grub-2.12_2": "5ed1f47b75fbf12c2cf279a7b2511584fae4db359ff4dba3ab84b7e4988858e9",
+    "efibootmgr-18_1": "d35dbb7671141252d4888680de28e8724b3dbcbb5eee10879bdfa330d5729dca",
+}
+stage_one = "etc/runit/1"
+void_greeting = 'msg "Welcome to Void!"'
+juniper_greeting = 'msg "Welcome to Juniper Linux!"'
+
+
+def replace(root, path, old, new, count=1):
+    src = root / path
+    body = src.read_text()
+    if body.count(old) != count:
+        raise ValueError(f"Unexpected upstream contents in {path}")
+    src.write_text(body.replace(old, new))
+
+
+def customize(root, name, hostname):
+    if name == "runit-void":
+        replace(root, stage_one, void_greeting, juniper_greeting)
+        replace(root, "etc/hostname", "void-live\n", hostname + "\n")
+        replace(root, "etc/locale.conf", "LANG=en_US.UTF-8", "LANG=C.UTF-8")
+        for filename in ("rc.conf", "rc.local", "rc.shutdown"):
+            replace(root, f"etc/{filename}", "for void", "for Juniper Linux")
+        replace(root, "etc/rc.conf", "void-live", hostname)
+        return ["/" + stage_one]
+    if name == "grub":
+        path = "etc/default/grub"
+        replace(root, path, 'GRUB_DISTRIBUTOR="Void"', 'GRUB_DISTRIBUTOR="Juniper"')
+        replace(root, path, "#GRUB_BACKGROUND=/usr/share/void-artwork/splash.png",
+                "# GRUB_BACKGROUND may name a local GRUB-compatible image.")
+        return []
+    hooks = []
+    for stage, count in (("post-install", 2), ("post-remove", 1)):
+        path = f"etc/kernel.d/{stage}/50-efibootmgr"
+        replace(root, path, "Void Linux with kernel", "Juniper Linux with kernel", count)
+        # Match only an exact Juniper kernel-series label, including its boundary.
+        replace(root, path, 'grep "Juniper Linux with kernel ${major_version}"',
+                '''awk -v label="Juniper Linux with kernel ${major_version}" '
+            /^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/ {
+                entry=$0; sub(/^Boot....[* ]* */, "", entry); sub(/\\t.*/, "", entry)
+                if (entry == label) print
+            }\'''')
+        if stage == "post-remove":
+            replace(root, path, '[ "$hexnum" ] && efibootmgr -Bq -b $hexnum',
+                    'for entry in $hexnum; do efibootmgr -Bq -b "$entry" || exit $?; done')
+        hooks.append("/" + path)
+    return hooks
+
+
+def preserve_boot_configuration(root, old_hashes):
+    """Guard the promotion to conffiles and adopt an exact inherited startup script."""
+    if not old_hashes:
+        return
+    script = root / "INSTALL"
+    original = script.read_text() if script.exists() else "#!/bin/sh\n"
+    header, body = original.split("\n", 1)
+    guard = [
+        'if [ "$1" = pre ] && [ "$4" = yes ]; then',
+        '    configs=$(xbps-query -r . -p conf_files "$2") || exit 1',
+        '    check_boot_file() {',
+        '        file=$1',
+        '        if printf "%s\\n" "$configs" | grep -Fxq "/$file"; then return; fi',
+        '        if [ -f "$file" ] && [ ! -L "$file" ]; then',
+        '            actual=$(sha256sum "$file") || exit 1',
+        '            case ${actual%% *} in "$2"|"$3") return ;; esac',
+        '        fi',
+        '        echo "Juniper: /$file differs from both known defaults. Upgrade stopped. See docs/branding.md for manual migration." >&2',
+        '        exit 1',
+        '    }',
+    ]
+    for path, old_hash in old_hashes.items():
+        new_hash = hashlib.sha256((root / path).read_bytes()).hexdigest()
+        guard.append(f'    check_boot_file {path} {old_hash} {new_hash}')
+    guard.append("fi")
+    if stage_one in old_hashes:
+        stock = old_hashes[stage_one]
+        # A previous upgrade can keep the exact Void script as a local conffile.
+        guard.extend([
+            f'if [ "$1" = post ] && [ -f {stage_one} ] && [ ! -L {stage_one} ]; then',
+            f'    actual=$(sha256sum {stage_one}) || exit 1',
+            f'    if [ "${{actual%% *}}" = "{stock}" ]; then',
+            f"        sed -i 's/^{void_greeting}$/{juniper_greeting}/' {stage_one} || exit 1",
+            '    fi',
+            'fi',
+        ])
+    script.write_text(header + "\n" + "\n".join(guard) + "\n" + body)
+    script.chmod(0o755)
+
+
+def build(pkgver, digest, cache, out, hostname):
+    archive = cache / (pkgver + ".x86_64.xbps")
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+            raise ValueError(f"Unexpected SHA-256: {archive}")
+    with tempfile.TemporaryDirectory(dir=out) as scratch:
+        work = Path(scratch)
+        root = work / "root"
+        root.mkdir()
+        subprocess.run(["bsdtar", "xf", archive, "-C", root], check=True)
+        props = plistlib.loads((root / "props.plist").read_bytes())
+        ordinary = plistlib.loads((root / "files.plist").read_bytes())["files"]
+        (root / "props.plist").unlink()
+        (root / "files.plist").unlink()
+        name = props["pkgname"]
+        stem, revision = pkgver.rsplit("_", 1)
+        # Juniper 0.2 used input revision + 1, including for runit's older upgrade hook.
+        version = stem + "_" + str(int(revision) + (2 if name == "runit-void" else 1))
+        promoted = customize(root, name, hostname)
+        old_hashes = {item["file"].lstrip("/"): item["sha256"]
+                      for item in ordinary if item["file"] in promoted}
+        assert len(promoted) == len(old_hashes)
+        preserve_boot_configuration(root, old_hashes)
+        configs = props["conf_files"] + promoted
+        if "install-msg" in props:
+            (root / "INSTALL.msg").write_bytes(props["install-msg"])
+        cmd = ["xbps-create", "-A", "x86_64", "-n", version, "-s",
+               {"runit-void": "Juniper Linux runit startup scripts",
+                "grub": "GNU GRUB with Juniper Linux defaults",
+                "efibootmgr": "UEFI boot manager with Juniper kernel hooks"}[name],
+               "-F", " ".join(configs), "-m", "Juniper Linux", "-H", props["homepage"],
+               "-l", props["license"], "-D", " ".join(props["run_depends"]),
+               "--shlib-requires", " ".join(props["shlib-requires"])]
+        if "changelog" in props:
+            cmd.extend(["-c", props["changelog"]])
+        if "provides" in props:
+            cmd.extend(["-P", " ".join(props["provides"])])
+        if "alternatives" in props:
+            cmd.extend(["--alternatives", " ".join(f"{group}:{item}"
+                        for group, items in props["alternatives"].items() for item in items)])
+        epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "1738454400"))
+        for path in root.rglob("*"):
+            os.utime(path, (epoch, epoch), follow_symlinks=False)
+        subprocess.run([*cmd, root], cwd=work, check=True)
+        result = version + ".x86_64.xbps"
+        os.link(work / result, out / result)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("packages", type=Path, help="verified Void cache/packages")
+    parser.add_argument("output", type=Path, help="directory for the three Juniper builds")
+    parser.add_argument("--hostname", type=Path, default=Path(__file__).with_name("hostname"),
+                        help="Juniper default hostname file")
+    parser.add_argument("--without-grub", action="store_true", help="use a separately built GRUB pair")
+    args = parser.parse_args()
+    hostname = args.hostname.read_text().strip()
+    if not hostname or len(hostname) > 63 or not hostname.isascii() or not hostname.isalnum():
+        parser.error("Expected a single alphanumeric host label")
+    args.output.mkdir(parents=True, exist_ok=True)
+    for pkgver, digest in inputs.items():
+        if args.without_grub and pkgver.startswith("grub-"):
+            continue
+        build(pkgver, digest, args.packages.resolve(), args.output.resolve(), hostname)

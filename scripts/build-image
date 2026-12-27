@@ -1,0 +1,35 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# build-image CACHE SIGNED-REPO-OUTPUT VOID-ISO NEW-OUTPUT [cli|xfce]
+set -euo pipefail
+umask 077
+project=$(cd "$(dirname "$0")/.." && pwd)
+if (( $# < 4 || $# > 5 )); then
+    echo "Usage: $0 CACHE SIGNED_REPO VOID_ISO NEW_OUTPUT [cli|xfce]" >&2
+    exit 2
+fi
+cache=$(realpath -e -- "$1")
+repo=$(realpath -e -- "$2")
+iso=$(realpath -e -- "$3")
+work=$(realpath -m -- "$4")
+profile=${5:-cli}
+case "$profile" in cli|xfce) ;; *) echo "Expected cli or xfce profile" >&2; exit 2 ;; esac
+mkdir "$work"
+cd "$work"
+. "$project/rootfs/etc/os-release"
+cat "$project/rootfs/usr/share/juniper/logo.txt"
+printf '%s installer (%s)\n' "$PRETTY_NAME" "$profile"
+"$project/scripts/stage-install-payload" "$cache" "$repo" "$iso" "$work/input" "$profile" > seed-index.log
+printf '%s\n' "$profile" > input/profile
+openssl rand -hex 16 > console-password
+{ printf 'root:'; openssl passwd -6 -stdin < console-password; } > input/login-hash
+if [[ $profile == xfce ]]; then
+    openssl rand -hex 12 > desktop-password
+    { printf 'juniper:'; openssl passwd -6 -stdin < desktop-password; } > input/desktop-hash
+fi
+genisoimage -quiet -R -J -V JUNIPER_INPUT -o payload.iso input
+bsdtar xf "$iso" boot/vmlinuz boot/initrd
+if [[ $profile == xfce ]]; then truncate -s 8G building.raw; else truncate -s 4G building.raw; fi
+python3 "$project/scripts/installer-vm.py" "$iso"
+mv -T building.raw juniper.raw

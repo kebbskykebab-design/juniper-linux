@@ -1,0 +1,15 @@
+Juniper Linux QA, OpenSSL 3.5.10 revision 2, 2026-12-26
+
+This build changes the upstream 3.5.10 source with two fixes from OpenSSL.
+The version reported by the library stays 3.5.10.
+
+CVE-2026-120664, RFC 3779 validation
+https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9
+Changed crypto/x509/v3_addr.c and crypto/x509/v3_asid.c.
+
+CVE-2026-95690, DTLS handshake reassembly
+https://github.com/openssl/openssl/commit/efa1372d949a1ceb61063aa4cd9fb89caeca1257
+Changed ssl/ssl_local.h, ssl/statem/statem_dtls.c, test/build.info and
+test/dtlstest.c. Only the unreleased CHANGES.md entry was omitted.
+
+See https://openssl-library.org/news/secadv/20261222.txt and LICENSE.txt.

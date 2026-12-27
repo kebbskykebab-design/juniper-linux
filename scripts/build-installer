@@ -1,0 +1,22 @@
+#!/bin/bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build a UEFI installer containing both Juniper profiles and their offline packages.
+set -euo pipefail
+umask 077
+project=$(cd "$(dirname "$0")/.." && pwd)
+if [[ ${1:-} == --candidate-0.4-qa ]]; then
+    shift
+    exec python3 -B "$project/scripts/build-installer-qa.py" "$@"
+fi
+if (( $# != 4 )) || [[ $1 == --* ]]; then
+    echo "Usage: $0 --candidate-0.4-qa INPUTS QA_SNAPSHOT EFI_IMAGE NEW_OUTPUT" >&2
+    echo "Usage: $0 CACHE SIGNED_REPO VOID_ISO NEW_OUTPUT" >&2
+    exit 2
+fi
+iso=$(realpath -e -- "$3")
+work=$(realpath -m -- "$4")
+mkdir -- "$work"
+"$project/scripts/stage-install-payload" "$1" "$2" "$iso" "$work/input" xfce > "$work/payload.log"
+"$project/scripts/build-installer-media" "$iso" "$work/input" "$work/juniper-install.iso"
+printf 'Built %s\n' "$work/juniper-install.iso"

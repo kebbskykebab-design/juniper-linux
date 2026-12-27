@@ -1,0 +1,18 @@
+# Template file for 'juniper-release'
+pkgname=juniper-release
+version=0.4
+revision=2
+create_wrksrc=yes
+depends="juniper-base-files>=0.146_5"
+short_desc="Juniper release version"
+maintainer="Juniper Linux"
+license="CC-BY-4.0"
+homepage="https://github.com/kebbskykebab-design/juniper-linux"
+
+do_install() {
+	install -Dm644 "$FILESDIR/version" "$DESTDIR/usr/share/juniper/version"
+	install -Dm644 "$FILESDIR/logo.txt" "$DESTDIR/usr/share/juniper/logo.txt"
+	printf '%s\n' "$revision" > "$DESTDIR/usr/share/juniper/package-revision"
+	install -Dm644 "$FILESDIR/CC-BY-4.0.txt" "$DESTDIR/usr/share/licenses/$pkgname/CC-BY-4.0.txt"
+	install -Dm644 "$FILESDIR/ARTWORK-NOTICE" "$DESTDIR/usr/share/licenses/$pkgname/ARTWORK-NOTICE"
+}

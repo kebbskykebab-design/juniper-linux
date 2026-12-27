@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Copyright (C) kebbskykebab-design
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Boot the installer as USB storage before collecting the artifact.
+set -euo pipefail
+umask 077
+if (( $# != 4 )); then
+    echo "Usage: $0 INSTALLER_ISO NEW_WORK OVMF_CODE OVMF_VARS" >&2
+    exit 2
+fi
+project=$(cd "$(dirname "$0")/.." && pwd -P)
+iso=$(realpath -e -- "$1")
+work=$(realpath -m -- "$2")
+code=$(realpath -e -- "$3")
+vars=$(realpath -e -- "$4")
+mkdir -- "$work"
+"$project/scripts/build-installer-usb" "$iso" "$work/build"
+
+raw_log="$work/usb-test.raw.log"
+result='USB storage: both installers excluded writable media, a mounted disk and active swap, and cancelled without writes.'
+if ! python3 -B "$project/tests/installer-usb.py" "$work/build/juniper-install-usb.img" "$work/qa" \
+    --code "$code" --vars "$vars" > "$raw_log" 2>&1 || ! grep -Fxq -- "$result" "$raw_log"; then
+    printf 'USB validation failed. See the private log in %s.\n' "$work" >&2
+    exit 1
+fi
+
+artifacts="$work/artifacts"
+mkdir -- "$artifacts"
+mv -- "$work/build/"{juniper-install-usb.img,SHA256SUMS} "$artifacts/"
+printf '%s\n' "$result" | tee "$artifacts/installer-usb-test.txt"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Juniper Linux (Xfce)
+Comment=Juniper desktop session
+Exec=/usr/libexec/juniper-xfce
+TryExec=/usr/libexec/juniper-xfce
+Type=Application
+DesktopNames=XFCE
+Icon=juniper

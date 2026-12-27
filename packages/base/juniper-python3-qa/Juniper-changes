@@ -1,0 +1,6 @@
+Juniper Linux, 26 December 2026
+
+This QA build uses CPython 3.14.11 and adapts the Void Linux Python
+recipe for a native, offline build without profile-guided optimization.
+It uses system Expat and the pinned BlueZ headers. The original Python
+license accompanies the package.

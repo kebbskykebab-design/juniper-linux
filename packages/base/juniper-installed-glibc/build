@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Build the installed glibc and locale packages from authenticated inputs.
+set -euo pipefail
+umask 022
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 PINNED_INPUTS NEW_OUTPUT" >&2
+    exit 2
+fi
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+tool_lock="$recipe/../juniper-installed-grub/toolchain.sha256"
+mkdir -m 700 -- "$out"
+export LC_ALL=C TZ=UTC XBPS_ARCH=x86_64 SOURCE_DATE_EPOCH=1791654999
+mkdir "$out"/{inputs,seed,tools,root,build,packages}
+while read -r hash file; do
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/sources.sha256"
+(cd "$out/inputs" && sha256sum --strict -c "$recipe/sources.sha256")
+(
+    cd "$out/inputs"
+    gpgv --status-fd 1 --keyring "$PWD/glibc-release-key.gpg" glibc-2.41.tar.xz.sig glibc-2.41.tar.xz
+) > "$out/source-signature.log" 2>&1
+awk '$2 == "VALIDSIG" && $3 == "FD19E6D31B192EE4DC63EAD3DC2B16215ED5412A" &&
+     $NF == "35B17DF5752577CA0C541CEB94BFDF4484AD142F" { ok=1 } END { exit !ok }' "$out/source-signature.log"
+bsdtar -xf "$out/inputs/xbps-static-static-0.60.4_1.x86_64-musl.tar.xz" -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import plistlib
+import sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+(out / "void-public.pem").write_bytes(plistlib.loads(key.read_bytes())["public-key"])
+PY
+while read -r hash file; do
+    cp --reflink=auto -- "$inputs/void/$file" "$out/seed/$file"
+done < "$tool_lock"
+(
+    cd "$out/seed"
+    sha256sum --strict -c "$tool_lock"
+    for package in *.xbps "$out"/inputs/glibc*.xbps; do
+        openssl dgst -sha256 -verify "$out/void-public.pem" -signature "$package.sig2" "$package"
+    done
+) > "$out/void-verification.log"
+xbps-rindex -a "$out"/seed/*.xbps > "$out/index.log"
+mapfile -t roots < "$recipe/build-roots"
+unshare --map-root-user --net -- xbps-install -r "$out/root" -i -R "$out/seed" -Uy "${roots[@]}" \
+    > "$out/toolchain-install.log" 2>&1
+
+bsdtar -xf "$out/inputs/glibc-2.41.tar.xz" -C "$out/build"
+bsdtar -xOqf "$out/inputs/glibc_2.41-12+deb13u5.debian.tar.xz" debian/patches/git-updates.diff > "$out/stable.diff"
+printf '4d64afe215de0cdcfed2638bdc067d44f498e805f747db1ea58481a7c1b208ee  %s\n' "$out/stable.diff" | sha256sum --strict -c -
+patch -d "$out/build/glibc-2.41" -p1 --fuzz=0 --batch --forward < "$out/stable.diff" > "$out/stable-apply.log"
+# The stable update contains the existing x86 math and libc backports. Retain the Void PPC header patch.
+patch -d "$out/build/glibc-2.41" -p1 --fuzz=0 --batch --forward < "$out/inputs/ppcle-floatn_h.patch" >> "$out/stable-apply.log"
+security_patch="$recipe/stable-security.patch"
+printf '%s  %s\n' 13764a99d3c634dff9bedb8223b10d55a34b3110103b683d7f03857c986c5238 "$security_patch" | sha256sum --strict -c -
+patch -d "$out/build/glibc-2.41" -p1 --fuzz=0 --batch --forward < "$security_patch" >> "$out/stable-apply.log"
+# DSA-6693-1 adds the production UHC change and the complete two-file
+# CVE-2026-136270 fix. Verify all ten production postimages before compilation.
+(
+    cd "$recipe"
+    printf '%s  %s\n' 6c02d6f7cdfa9bc5e2f82d7a9e0097af5b1521422b397c61b0abc8805e13e209 dsa-6693.patch \
+        b2c8e638e9a1d739ae74eb6bd8925d379e10f2ef011e821cfe86eb72f0b71d0b production.sha256 | sha256sum --strict -c -
+)
+patch -d "$out/build/glibc-2.41" -p1 --fuzz=0 --batch --forward < "$recipe/dsa-6693.patch" >> "$out/stable-apply.log"
+(cd "$out/build/glibc-2.41" && sha256sum --strict -c "$recipe/production.sha256") > "$out/production.log"
+unshare --map-current-user --net -- bwrap --unshare-user --unshare-pid --die-with-parent \
+    --uid 0 --gid 0 --bind "$out/root" / --bind "$out/build" /work --dev /dev --proc /proc --tmpfs /tmp \
+    --clearenv --setenv PATH /usr/bin:/usr/sbin:/bin:/sbin --setenv LC_ALL C --setenv TZ UTC \
+    --setenv SOURCE_DATE_EPOCH "$SOURCE_DATE_EPOCH" --chdir /work -- /usr/bin/bash -s \
+    > "$out/build.log" 2>&1 <<'BUILD'
+set -euo pipefail
+gcc --version
+getconf GNU_LIBC_VERSION
+mkdir compiled
+cd compiled
+cat > configparms <<'CONFIG'
+slibdir=/usr/lib
+rtlddir=/usr/lib
+bindir=/usr/bin
+sbindir=/usr/bin
+rootsbindir=/usr/bin
+CONFIG
+export CFLAGS="-O2 -g0"
+SHELL=/bin/bash ../glibc-2.41/configure --prefix=/usr --sysconfdir=/etc --bindir=/usr/bin --sbindir=/usr/bin \
+    --libdir=/usr/lib --libexecdir=/usr/lib --with-headers=/usr/include --enable-multi-arch \
+    --enable-bind-now --enable-stack-protector=strong --disable-profile --enable-kernel=3.2.0 \
+    --without-selinux --without-gd --disable-werror --enable-option-checking > configure.log 2>&1
+env LDFLAGS.so="-Wl,--hash-style=both" LDFLAGS-rtld="-Wl,--hash-style=both" make -j6 > make.log 2>&1
+make install_root=/work/staged install > install.log 2>&1
+make -C /work/glibc-2.41/localedata DESTDIR=/work/staged objdir=/work/compiled \
+    install-files-C.UTF-8/UTF-8 > locale.log 2>&1
+BUILD

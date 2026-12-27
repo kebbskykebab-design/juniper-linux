@@ -1,0 +1,16 @@
+base-files
+bash
+binutils
+gcc
+glibc-devel
+make
+bison
+gettext
+perl
+python3
+texinfo
+coreutils
+grep
+sed
+findutils
+gawk

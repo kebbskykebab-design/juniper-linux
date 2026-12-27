@@ -1,0 +1,4 @@
+# Optional regression inputs. Neofetch 7.1.0, Screenfetch 3.9.1, Hyfetch 2.1.1.
+3dc33493e54029fb1528251552093a9f9a2894fcf94f9c3a6f809136a42348c7  neofetch
+8bcdefc6643656de647b02e9caaac5611ac4ba98dc3ad68629a51ef457b4e7e4  screenfetch
+f6a188e59e9ca637d9bd4052acd6da72e6c0f2497c6f931642b8031328e8ab85  hyfetch-2.1.1-py3-none-manylinux_2_31_x86_64.whl

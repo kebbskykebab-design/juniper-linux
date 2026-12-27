@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Build the OpenSSL QA backports in a fresh, disposable, offline build directory.
+set -euo pipefail
+umask 077
+if [[ $EUID == 0 ]]; then
+    echo "Use an unprivileged user in a disposable, offline build environment." >&2
+    exit 1
+fi
+[[ $# == 2 ]] || { echo "Usage: $0 INPUTS NEW_OUTPUT" >&2; exit 2; }
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1798104544 XBPS_ARCH=x86_64 GIT_NO_LAZY_FETCH=1
+[[ $(awk -F: 'NR>2 {gsub(/[[:space:]]/,"",$1);print $1}' /proc/net/dev) == lo ]]
+[[ $(wc -l </proc/net/route) -le 1 ]]
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+inputs=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+mkdir -m 700 -- "$out"
+repo="$out/hostdir/binpkgs/ssl-qa"
+src="$out/hostdir/sources/openssl-3.5.10"
+tree="$out/void-build-tree"
+master="$out/masterdir"
+mkdir -p "$repo" "$src" "$tree" "$out/tools" "$out/inputs"
+while read -r _ file; do
+    test -f "$inputs/$file" && test ! -L "$inputs/$file" || exit 1
+    cp --reflink=auto -- "$inputs/$file" "$out/inputs/$file"
+done < "$recipe/sources.sha256"
+cd "$out/inputs"
+sha256sum --strict -c "$recipe/sources.sha256"
+gpg --no-options --batch --dearmor <pubkeys.asc >openssl-keys.gpg
+gpgv --status-fd 1 --keyring "$PWD/openssl-keys.gpg" openssl-3.5.10.tar.gz{.asc,} > "$out/signature.log" 2>&1
+awk '$2 == "VALIDSIG" && $3 == "C46ED3F2CBEFDA1FDAADA44264ED7B1DCCE71CB2" &&
+     $NF == "B146647E45A7B33947AB226B2A2C87D161692D40" { ok=1 } END { exit !ok }' "$out/signature.log"
+cp --reflink=auto openssl-3.5.10.tar.gz "$src/"
+bsdtar -xf xbps-static-static-0.60.4_1.x86_64-musl.tar.xz -C "$out/tools"
+export PATH="$out/tools/usr/bin:$PATH"
+python3 -B - "$out" <<'PY'
+import hashlib, plistlib, sys
+from pathlib import Path
+out = Path(sys.argv[1])
+key = out / "tools/var/db/xbps/keys/60:ae:0c:d6:f0:95:17:80:bc:93:46:7a:89:af:a3:2d.plist"
+data = plistlib.loads(key.read_bytes())["public-key"]
+if hashlib.sha256(data).hexdigest() != "82245eb3db6b89e2bc93a8a308d2cd06557aaf62c638eab5d9672de0a05612ee":
+    sys.exit("Wrong Void trust anchor")
+(out / "void.pem").write_bytes(data)
+PY
+bsdtar -xf void-packages-1183ba140660ff38f736eddb31bc530c684f30fd.tar -C "$tree"
+kernel=linux6.12-6.12.123_1.x86_64.xbps
+openssl dgst -sha256 -verify "$out/void.pem" -signature "$kernel.sig2" "$kernel"
+pkg="$tree/srcpkgs/openssl"
+mkdir "$pkg/patches" "$pkg/files"
+patch --batch --fuzz=0 -o "$pkg/template.new" openssl.template < "$recipe/template.patch"
+printf '%s  %s\n' 3b0b0798fd5569309050228f92035822c557cedeeb268af41f65f6013168e749 "$pkg/template.new" |
+    sha256sum --strict -c -
+mv "$pkg/template.new" "$pkg/template"
+cp "$recipe"/{patched.sha256,JUNIPER-CHANGES} "$pkg/files/"
+# The release tarball has no placeholder for 3.5.11. Keep every code and test hunk.
+cp 7b8b76968ed09e0d9b9e4a920f269c4b639953f9.patch "$pkg/patches/01-rfc3779.patch"
+sed -n '/^diff --git a\/ssl\/ssl_local.h /,$p' efa1372d949a1ceb61063aa4cd9fb89caeca1257.patch > "$pkg/patches/02-dtls.patch"
+while read -r _ file; do
+    test -f "$inputs/packages/$file" && test ! -L "$inputs/packages/$file" || exit 1
+    cp --reflink=auto -- "$inputs/packages/$file" "$repo/$file"
+done < "$recipe/toolchain.sha256"
+cd "$repo"
+sha256sum --strict --quiet -c "$recipe/toolchain.sha256"
+for file in *.xbps; do
+    openssl dgst -sha256 -verify "$out/void.pem" -signature "$file.sig2" "$file" >/dev/null
+    version=${file%.x86_64.xbps}
+    printf '%s\n' "${version%.noarch.xbps}"
+done | sort > "$out/expected"
+test "$(wc -l < "$out/expected")" -eq 85
+xbps-rindex -a ./*.xbps > "$out/index.log" 2>&1
+cd "$tree"
+args=(-A x86_64 -N -r ssl-qa -H "$out/hostdir" -m "$master")
+./xbps-src "${args[@]}" binary-bootstrap > "$out/bootstrap.log" 2>&1
+unshare --map-root-user --net -- xbps-install -r "$master" -i -R "$repo" -Uy perl-5.42.3_2 > "$out/install.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" || $1=="uu" {print $2}' | sort > "$out/unpacked"
+cmp "$out/expected" "$out/unpacked"
+unshare --map-root-user --net -- xbps-reconfigure --all -r "$master" > "$out/configure.log" 2>&1
+xbps-query -r "$master" -l | awk '$1=="ii" {print $2}' | sort > "$out/configured-final"
+cmp "$out/expected" "$out/configured-final"
+./xbps-src "${args[@]}" -I -1 -C -Q -j6 pkg openssl > "$out/compile.log" 2>&1
+grep -Fx 'Result: PASS' "$out/compile.log"
+for test in 25-test_verify 80-test_dtls 80-test_dtls_mtu 80-test_dtlsv1listen; do
+    grep -E "^$test[.]t [ .]+ok$" "$out/compile.log"
+done
+bash "$recipe/test-target" "$out" "$out/guest"
+cd "$repo"
+sha256sum {libcrypto3,libssl3,openssl}-3.5.10_2.x86_64.xbps | tee "$out/result.sha256"
+cmp "$out/result.sha256" "$recipe/runtime.sha256"
