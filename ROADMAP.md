@@ -7,9 +7,16 @@ straightforward binary package experience and an optional source-based
 workflow. Keep reproducibility, maintainability and user control central.
 
 The milestones below describe goals and acceptance criteria, not completed
-features or promised release dates.
+features or promised release dates. The source repository is public; no
+binary distribution release is being announced here. Current acceptance
+criteria and evidence boundaries are tracked in [0.4 release readiness](docs/release-0.4-rc.md).
 
 ## 0.4 — Stabilization
+
+**Current status (28 December 2026): development / release validation.**
+Separate VM trials have exercised fresh installation and direct upgrades;
+release-grade independent reproduction, production trust, source and notice
+delivery, and physical hardware acceptance remain outstanding.
 
 - Resolve critical and high-priority security blockers, including verified
   installed bootloader and EFI components.
@@ -23,13 +30,16 @@ features or promised release dates.
 installer and upgrade/recovery tests, successful CI for the exact candidate,
 and maintainer approval of licensing, signing and physical-testing limitations.
 
-## 0.5 — First public beta
+## 0.5 — Target: first public beta
 
-- Make building individual packages from verified sources reliable, including
-  dependency resolution and installable XBPS packages.
+- Main feature: make building individual packages from verified sources
+  reliable, including dependency resolution, isolated builds, reproducible
+  output and installation through XBPS.
 - Provide an optional whole-system source build; retain the normal binary path.
-- Keep the Juniper-branded TUI installer and add Binary, Source-only and Mixed
-  installation choices.
+- Keep the Juniper-branded TUI installer and plan three explicit choices:
+  Binary (prebuilt packages), Source-only (all selected target packages built
+  from verified sources), and Mixed (an explicit reviewed subset built from
+  source). Do not silently fall back to binaries in a source-selected mode.
 - Add safe pre-upgrade checks and USB-based recovery.
 - Validate a practical everyday desktop, networking and routine system updates.
 
@@ -39,6 +49,8 @@ tests in all supported modes; reliable everyday desktop functionality;
 and the same security, licensing, signing and CI gates as 0.4.
 
 The public beta designation depends on evidence and maintainer approval.
+See the [source-workflow design](docs/source-packages-0.4.md). Unsupported
+source modes must remain clearly experimental until they meet the gates.
 
 ## 0.6 — Maturity and reliability
 

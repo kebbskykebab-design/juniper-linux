@@ -225,6 +225,7 @@ tests/sync-packages.py	GPL-3.0-or-later	Juniper Linux original software/configur
 tests/test_bootstrap_fetch.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_bootstrap_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_installer_menu_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_pfetch_data_build_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_release_inventory_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_seed_delta_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_setup_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant

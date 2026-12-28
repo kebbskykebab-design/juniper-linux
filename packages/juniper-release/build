@@ -23,6 +23,9 @@ case "$package" in
             ln -s "$repo/LICENSES/GPL-3.0-or-later.txt" "$FILESDIR/GPL-3.0-or-later.txt"
         fi
         ;;
+    juniper-pfetch)
+        ln -s "$repo/LICENSES/GPL-3.0-or-later.txt" "$FILESDIR/GPL-3.0-or-later.txt"
+        ;;
 esac
 if [[ $package == juniper-release ]]; then ln -s "$repo/rootfs/usr/share/juniper/version" "$FILESDIR/version"; fi
 if [[ $package == juniper-branding ]]; then ln -s "$repo/rootfs/etc/hostname" "$FILESDIR/hostname"; fi

@@ -12,11 +12,12 @@ or agent may merge it without that approval. For Josef-authored PRs, his
 authorship is his authorization, and the other developer must independently
 review. New reviewable commits invalidate approvals. Resolve review threads.
 
-Two active repository rulesets layer independent PR review without bypass
-over a restriction that permits only Josef to merge by pull request. This is
-not an assertion that CI or CODEOWNERS is fully configured before the
-bootstrap PR and second developer are in place. Owner-level access can still
-edit repository settings; contributor or bot bypass is prohibited.
+Three active repository rulesets layer mandatory independent PR and code-owner
+review, required GitHub Actions checks (community-preflight and source-synthetic),
+and a restriction that permits only Josef to merge through a pull request.
+The CI rule requires the branch to be up to date; it and independent review
+have no bypass actors. Owner-level access can still edit repository settings;
+contributor or bot bypass is prohibited.
 
 Volunteers should use forks; do not grant them unnecessary Write or admin
 access. Both named code owners must have accepted Write access before relying

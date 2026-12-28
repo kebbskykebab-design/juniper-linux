@@ -6,6 +6,23 @@ This is the reviewed **source-only development snapshot** for Juniper Linux 0.4.
 
 This is not a release, a signed package feed, a bootable image, or a full independently reproducible distribution. Historical package and QA locks are retained as development evidence, not proof of the new public snapshot's build or security. Some public package recipe metadata/revisions have been updated for license clarity and the Xfce configuration has been newly implemented; final artifacts must be built and tested separately. The previous binary packages and their signatures are not included or reclassified.
 
+## Evidence and current development status
+
+As of 28 December 2026, the public repository provides focused synthetic
+tests for source tooling, package metadata and installer controls. GitHub
+source checks validate this repository's source-only changes; they do not
+assemble a signed release image.
+
+Separate development candidates have undergone tests in disposable UEFI
+virtual machines, including CLI and Xfce installation, cold boot, and
+upgrades. Such results refer to the tested development artifacts only.
+They are not evidence that the exported source can reproduce those artifacts,
+that physical hardware works, or that a production trust anchor is ready.
+Private QA logs, archives and build evidence are not redistributed here.
+
+For current gates and what users can expect from later versions, consult
+[release readiness](docs/release-0.4-rc.md) and the [roadmap](ROADMAP.md).
+
 ## Start contributing
 
 - Read [license scope and attribution](LICENSING.md) and [file-level license index](LICENSES/path-map.tsv).
