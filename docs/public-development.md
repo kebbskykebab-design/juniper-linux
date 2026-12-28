@@ -12,8 +12,11 @@ python3 -IB tests/test_installer_menu_public.py
 python3 -IB tests/test_stage_void_base_files.py
 python3 -IB tests/sync-packages.py
 python3 -IB tests/void-build.py
+python3 -IB tests/test_bootstrap_fetch.py
+python3 -IB tests/test_bootstrap_void_build_offline.py
+python3 -IB tests/test_setup_void_build_offline.py
 ```
 
-These tests make temporary fixture files, use a fake local Git repository where needed, and exercise validation, menu behavior, staging, path checks and failure modes. They do not download package inputs, sign production packages, boot a real installer, write physical disks or validate an entire installed system. The hosted source-check workflow intentionally runs only these focused checks, not the historical manual integration tests in `tests/`.
+These tests make temporary fixture files, use a fake local Git repository where needed, and exercise validation, menu behavior, staging, path checks and failure modes. The offline cache, worktree and bootstrap fixtures cover fail-closed validation and argument forwarding. They are not authentic package-signature, whole-process network-isolation or full-build acceptance evidence. The tests do not download package inputs, sign production packages, boot a real installer, write physical disks or validate an entire installed system. The hosted source-check workflow intentionally runs only these focused checks, not the historical manual integration tests in `tests/`.
 
 Before attempting any actual package work, read the [source status](../SOURCE-STATUS.md), [Void packaging notes](void-build.md), [reproducible builds](reproducible-builds.md) and [local upstream staging](void-base-files-staging.md). Exact historical locks and recipe pins must be reviewed together. Source inputs may need to be obtained and verified from public upstream sources before an isolated build; old package artifacts and private input archives are not provided here. No full build or ISO command is presently claimed to work from a plain checkout.

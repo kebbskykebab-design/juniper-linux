@@ -222,9 +222,12 @@ tests/release-binding-04.py	GPL-3.0-or-later	Juniper Linux original software/con
 tests/release-identity.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/release-payloads.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/sync-packages.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_bootstrap_fetch.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_bootstrap_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_installer_menu_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_release_inventory_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_seed_delta_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_setup_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_stage_void_base_files.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/usb-image-reproducibility	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/void-build.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant

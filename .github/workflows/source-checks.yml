@@ -30,3 +30,9 @@ jobs:
         run: python3 -IB tests/sync-packages.py
       - name: Run managed worktree fixture tests
         run: python3 -IB tests/void-build.py
+      - name: Run offline cache validation fixtures
+        run: python3 -IB tests/test_bootstrap_fetch.py
+      - name: Run offline build-root integration fixtures
+        run: python3 -IB tests/test_bootstrap_void_build_offline.py
+      - name: Run offline worktree fixture tests
+        run: python3 -IB tests/test_setup_void_build_offline.py
