@@ -4,6 +4,15 @@ Volunteers and the two active developers can propose work on independent
 subsystems. Discuss a scoped issue first to avoid duplicate work. Use a fork
 or approved feature branch, never push directly to main. Keep each PR focused.
 
+## Design principles
+
+Juniper must remain **lightweight, customizable and stable**. Keep the
+base lean, avoid unnecessary dependencies and default background services,
+and preserve users' choices and configuration. Optional features should remain
+optional. Prefer reliable, reproducible and secure behavior; assess resource
+use, compatibility and regressions when relevant. Do not trade safety or
+correctness for a smaller footprint.
+
 ## Checkpoints and handoff
 
 Keep work available to other developers: publish small, reviewed,

@@ -2,7 +2,13 @@
 
 Juniper is a Linux distribution using XBPS, targeting repeatable builds,
 a Juniper-branded TUI installer and optional source-based packaging.
-Preserve its identity and existing architecture.
+Preserve its identity and existing architecture. Juniper must remain
+**lightweight, customizable and stable**. Keep defaults lean, avoid unnecessary
+runtime dependencies and background services, and keep additional functionality
+optional. Preserve user configuration and choice. Favor verified reliability,
+secure updates and tested recovery over unproven features. Assess resource
+use, compatibility and regressions in relevant changes; do not weaken safety
+or reproducibility to optimize size.
 
 Before changes, read the relevant implementation and documentation, locate the
 assigned issue and coordinate ownership. Use an independent feature branch,
