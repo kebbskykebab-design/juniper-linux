@@ -16,6 +16,8 @@ any missing evidence. Do not claim an unrun test passed.
 
 Only submit material you have the right to share. Do not upload private
 archives, credentials, keys, machine-specific data, unreleased images or
-unapproved third-party assets. Until an approved project license and source
-baseline are published, limit contributions to discussion and scoped planning.
+unapproved third-party assets. A reviewed source-only baseline is available. See
+[source status](SOURCE-STATUS.md), [licensing](LICENSING.md) and
+[development tests](docs/public-development.md). Full build and release
+functionality are not yet verified.
 See [governance](GOVERNANCE.md) and [security reporting](SECURITY.md).
