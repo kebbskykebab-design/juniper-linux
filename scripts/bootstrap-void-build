@@ -3,19 +3,37 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Bootstrap a managed Void build root from the verified build-root cache.
 set -euo pipefail
-(( $# >= 1 && $# <= 2 )) || { echo "Usage: $0 CACHE [BUILD_ROOT]" >&2; exit 2; }
+offline=false
+setup_args=()
+if [[ ${1:-} == --offline ]]; then
+    offline=true
+    setup_args+=(--offline)
+    shift
+fi
+(( $# >= 1 && $# <= 2 )) || { echo "Usage: $0 [--offline] CACHE [BUILD_ROOT]" >&2; exit 2; }
 project=$(cd "$(dirname "$0")/.." && pwd -P)
-cache=$(realpath -e -- "$1")/packages
+cache_input=$1
 shift
 lock="$project/bootstrap/build-root-x86_64.sha256"
 fail() { echo "bootstrap-void-build: $*" >&2; exit 1; }
+if $offline; then
+    # Pass the original path so verification cannot conceal cache symlinks.
+    # This also verifies the pinned tools archive and pfetch source.
+    python3 "$project/bootstrap/fetch.py" "$cache_input" --build-root --verify-only
+fi
+cache=$(realpath -e -- "$cache_input")/packages
 (
     cd "$cache"
     while read -r digest path; do printf '%s  %s\n' "$digest" "${path##*/}"; done < "$lock" |
         sha256sum --check --quiet --strict
 )
-tree=$("$project/scripts/setup-void-build" "$@")
+tree=$("$project/scripts/setup-void-build" "${setup_args[@]}" "$@")
 repo="$tree/hostdir/binpkgs/juniper-bootstrap"
+if $offline; then
+    for directory in "$tree/hostdir" "$tree/hostdir/binpkgs" "$repo"; do
+        [[ ! -L $directory ]] || fail "Repository directory is a symlink: $directory"
+    done
+fi
 mkdir -p -- "$repo"
 declare -A locked=()
 archives=() missing=()
@@ -39,6 +57,17 @@ done
 for name in "${missing[@]}"; do
     cp --no-clobber -- "$cache/$name" "$repo/$name"
 done
+if $offline; then
+    # Verify the exact staged bytes, not just the input cache.
+    for target in "${archives[@]}"; do
+        [[ -f $target && ! -L $target ]] || fail "Not a regular staged archive: $target"
+    done
+    (
+        cd "$repo"
+        while read -r digest path; do printf '%s  %s\n' "$digest" "${path##*/}"; done < "$lock" |
+            sha256sum --check --quiet --strict
+    )
+fi
 XBPS_ARCH=x86_64 xbps-rindex -a -- "${archives[@]}"
 cd "$tree"
 ./xbps-src -A x86_64 -N -r juniper-bootstrap binary-bootstrap

@@ -11,15 +11,31 @@ fail() { echo "setup-void-build: $*" >&2; exit 1; }
 [[ $revision =~ ^[0-9a-f]{40}$ ]] || fail "Invalid revision in bootstrap/void-packages.commit"
 
 fetch=false
-if [[ ${1:-} == --fetch ]]; then fetch=true; shift; fi
-(( $# <= 1 )) || fail "Usage: $0 [--fetch] [BUILD_ROOT]"
+offline=false
+case "${1:-}" in
+    --fetch) fetch=true; shift ;;
+    --offline) offline=true; shift ;;
+esac
+(( $# <= 1 )) && [[ ${1:-} != --* ]] || fail "Usage: $0 [--fetch | --offline] [BUILD_ROOT]"
+if $offline; then
+    # Deny every Git transport, including lazy partial-clone object fetches.
+    export GIT_ALLOW_PROTOCOL=''
+    export GIT_NO_LAZY_FETCH=1
+    export GIT_TERMINAL_PROMPT=0
+fi
 root=$(realpath -m -- "${1:-"$project/.juniper-build"}")
 legacy=$(realpath -m -- "$project/void-packages")
 case "$root/" in "$legacy/"*) fail "Choose a build directory outside the legacy checkout at $legacy." ;; esac
 store="$root/void-packages.git"
 tree="$root/void-packages-$revision"
-mkdir -p -- "$root"
+if $offline; then
+    [[ -d $root && -d $store && ! -L $store ]] ||
+        fail "Offline mode requires a locally staged managed Void Git store at $store"
+else
+    mkdir -p -- "$root"
+fi
 if [[ ! -e $store && ! -L $store ]]; then
+    $offline && fail "Offline mode cannot clone $store"
     git clone --bare --single-branch --branch master --filter=blob:none "$upstream" "$store" >&2
 fi
 [[ -d $store && ! -L $store && $(git --git-dir="$store" rev-parse --is-bare-repository) == true &&
@@ -33,6 +49,12 @@ fi
 
 git --git-dir="$store" merge-base --is-ancestor "$revision" refs/heads/master ||
     fail "Pin is unavailable in the fetched Void history. Run with --fetch and verify the pin."
+if $offline; then
+    # --no-walk restricts traversal to the pinned commit's snapshot rather
+    # than requiring all historical blobs from a partial clone.
+    git --git-dir="$store" rev-list --objects --no-walk --missing=error "$revision" >/dev/null ||
+        fail "Pinned snapshot is incomplete locally; stage all of its objects before using --offline."
+fi
 if [[ ! -e $tree && ! -L $tree ]]; then
     git --git-dir="$store" worktree add --detach "$tree" "$revision" >&2
 fi
