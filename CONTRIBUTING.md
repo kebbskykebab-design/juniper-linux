@@ -20,8 +20,12 @@ coherent source-only checkpoints to an approved feature branch before
 a planned pause or at the end of a work session. Use a draft PR for
 unfinished work; describe the exact base and head, what changed, test
 results, blockers, assigned ownership and the next step. Update that
-record when new commits invalidate earlier evidence. Do not mix unrelated
-work or overwrite another contributor’s branch. Coordinate the shared
+record when new commits invalidate earlier evidence. For handoff between
+developers or AI agents, record the exact pushed HEAD SHA, branch, owner/next
+owner, agent/tool, changed paths, clean/dirty worktree state, test commands
+and results, blockers and next action as described in the [agent continuation
+workflow](docs/agent-continuation.md). Do not mix unrelated work or overwrite
+another contributor’s branch. Coordinate the shared
 public development branch with Josef and branch from its reviewed
 checkpoint when assigned. See [handoff rules](docs/development-handoff.md).
 
