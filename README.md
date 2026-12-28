@@ -1,14 +1,30 @@
 # Juniper Linux
 
 Juniper aims to be a lightweight, secure x86_64 glibc Linux distribution
-with XBPS binary packages, runit, a Juniper-branded UEFI TUI installer
-and an optional source-based workflow.
+with XBPS package management, runit, a Juniper-branded UEFI TUI installer
+and a lightweight Xfce desktop. The project aims to combine convenient
+binary packages with reliable, opt-in builds from source.
 
 This public repository contains the reviewed source-only development
 snapshot for Juniper Linux 0.4. It includes installer and build tooling,
 package recipes, system and desktop configuration, and selected developer
 tests. It is not a released, signed, installable or fully reproducible
 distribution. Some required inputs and historical QA evidence are withheld.
+
+## Project status — 28 December 2026
+
+| Milestone | Status and focus |
+| --- | --- |
+| 0.4 | Development and release validation: installer, boot, signed upgrades, security, reproducibility and licensing. |
+| 0.5 | Planned first public beta: reliable source package builds, optional whole-system source builds, Binary / Source-only / Mixed installation modes and recovery. |
+| 0.6 | Planned maturity: hardware and package coverage, reliable updates, build performance and documentation. |
+
+Separate development QA has exercised VM installation and upgrade paths;
+these results are not acceptance of the public tree or a released image.
+Release-grade builds, production trust, source/notice delivery and hardware
+validation remain open. See [release readiness](docs/release-0.4-rc.md).
+
+## Documentation
 
 - [Source status and limitations](SOURCE-STATUS.md)
 - [Development and focused tests](docs/public-development.md)
@@ -22,7 +38,19 @@ distribution. Some required inputs and historical QA evidence are withheld.
 - [Security reporting](SECURITY.md)
 - [Community standards](CODE_OF_CONDUCT.md)
 
-Start with a narrowly scoped issue, read the relevant documentation and
-run the focused tests described in the development guide in a disposable
-Linux directory. Submit changes through a fork or approved feature branch
-and a pull request. Never push directly to main.
+## Get started with development
+
+The public source checks require Git, Bash and Python 3.11 or later. Use a
+disposable Linux checkout:
+
+```sh
+git clone https://github.com/kebbskykebab-design/juniper-linux.git
+cd juniper-linux
+python3 -IB tests/test_installer_menu_public.py
+```
+
+This runs a focused synthetic test, not a real installation. Follow the
+[development guide](docs/public-development.md) for all supported public
+checks and the current build limitations. Start with a narrowly scoped issue
+and submit changes through a fork or approved feature branch and a pull
+request. Never push directly to main.
