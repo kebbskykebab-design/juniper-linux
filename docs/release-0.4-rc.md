@@ -14,7 +14,7 @@ Status: development; release remains on hold. Publication of reviewed source is 
 | Installer and boot | Separate local QA has exercised fresh CLI/Xfce UEFI installations from optical and USB media, with cold boots. Further exact-candidate acceptance is required. |
 | Updates and recovery | Direct upgrades from earlier development artifacts have been exercised in disposable VMs. Repeat supported upgrade baselines, recovery, rollback and desktop checks on the final candidate. |
 | Source and licensing | Pinned input and upstream notice review is in progress. Complete recipient source access, component-specific notices and redistribution decisions remain open. |
-| Release trust | Disposable QA signing and upgrade checks are not production signing. Owner-approved custody, revocation and recovery policy remain necessary. |
+| Release trust | Reviewed host-side QA tools now model reservation of a specific target and signed artifact set, backup and preview digests, and an independently signed acceptance or recovery outcome. These synthetic checks are not production signing or deployment approval. Owner-approved custody, protected state/time, revocation and recovery policy remain necessary. |
 | Reproducibility and hardware | No independent full release reproduction or final hosted media acceptance is claimed here; physical UEFI and hardware compatibility remain unverified. |
 
 The table summarizes development activity, not independently reproducible

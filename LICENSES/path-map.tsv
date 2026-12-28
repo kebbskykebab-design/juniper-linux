@@ -32,6 +32,7 @@ bootstrap/void-packages.commit	GPL-3.0-or-later	Juniper Linux original software/
 bootstrap/x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 bootstrap/xfce-x86_64.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 docs/branding.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
+docs/development-handoff.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
 docs/installer-acceptance-0.4.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
 docs/public-development.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
 docs/release-0.4-rc.md	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
@@ -226,6 +227,7 @@ tests/test_bootstrap_fetch.py	GPL-3.0-or-later	Juniper Linux original software/c
 tests/test_bootstrap_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_installer_menu_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_pfetch_data_build_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/test_release_binding_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_release_inventory_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_seed_delta_public.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/test_setup_void_build_offline.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant

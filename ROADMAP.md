@@ -36,16 +36,26 @@ and maintainer approval of licensing, signing and physical-testing limitations.
   reliable, including dependency resolution, isolated builds, reproducible
   output and installation through XBPS.
 - Provide an optional whole-system source build; retain the normal binary path.
-- Keep the Juniper-branded TUI installer and plan three explicit choices:
-  Binary (prebuilt packages), Source-only (all selected target packages built
-  from verified sources), and Mixed (an explicit reviewed subset built from
-  source). Do not silently fall back to binaries in a source-selected mode.
+- Preserve the existing Juniper-branded TUI installer (`juniper-install`),
+  its familiar interface and normal installation workflow without a redesign.
+- Introduce two additional installation paths alongside it: a simplified,
+  guided installation script for common setups and a fully manual installation
+  workflow inspired by Arch Linux and Gentoo, with documented steps for disk
+  preparation, bootstrapping, configuration and bootloader setup.
+- Support explicit Binary (prebuilt packages), Source-only (all selected
+  target packages built from verified sources), and Mixed (an explicit
+  reviewed subset built from source) modes, including optional source builds
+  in the manual installation workflow. Do not silently fall back to binaries
+  in a source-selected mode. All paths must preserve user control, verification
+  and explicit confirmation before destructive disk operations.
 - Add safe pre-upgrade checks and USB-based recovery.
 - Validate a practical everyday desktop, networking and routine system updates.
 
 **Exit criteria:** reproducible source package builds; a documented, tested
-whole-system source-build path; successful installation and upgrade/recovery
-tests in all supported modes; reliable everyday desktop functionality;
+whole-system source-build path; documented, tested simplified script,
+unchanged classic TUI and fully manual installation paths; successful
+installation and upgrade/recovery tests in all supported modes; reliable
+everyday desktop functionality;
 and the same security, licensing, signing and CI gates as 0.4.
 
 The public beta designation depends on evidence and maintainer approval.
@@ -55,12 +65,16 @@ source modes must remain clearly experimental until they meet the gates.
 ## 0.6 — Maturity and reliability
 
 - Improve source-build performance, dependency management and safe caching.
+- Mature the guided script and manual installation documentation, including
+  more configuration options, optional source builds and recovery guidance;
+  preserve the existing classic TUI experience.
 - Expand hardware compatibility and the maintained package collection.
 - Improve update stability, rollback and recovery.
 - Expand user and contributor documentation and automated regression coverage.
 
 **Exit criteria:** measured build and upgrade reliability improvements,
 documented hardware and package coverage, tested rollback/recovery,
+reliable documented installation paths including optional source builds,
 and maintained documentation and release evidence.
 
 ## Release policy

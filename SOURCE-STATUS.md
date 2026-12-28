@@ -18,7 +18,10 @@ virtual machines, including CLI and Xfce installation, cold boot, and
 upgrades. Such results refer to the tested development artifacts only.
 They are not evidence that the exported source can reproduce those artifacts,
 that physical hardware works, or that a production trust anchor is ready.
-Private QA logs, archives and build evidence are not redistributed here.
+Private QA logs, archives and build evidence are not redistributed here. The
+source-only host release-binding rehearsal and its synthetic policy tests are
+available for development; actual guest upgrade application and historical
+media evidence remain outside the public source checks.
 
 For current gates and what users can expect from later versions, consult
 [release readiness](docs/release-0.4-rc.md) and the [roadmap](ROADMAP.md).

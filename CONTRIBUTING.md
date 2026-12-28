@@ -4,6 +4,18 @@ Volunteers and the two active developers can propose work on independent
 subsystems. Discuss a scoped issue first to avoid duplicate work. Use a fork
 or approved feature branch, never push directly to main. Keep each PR focused.
 
+## Checkpoints and handoff
+
+Keep work available to other developers: publish small, reviewed,
+coherent source-only checkpoints to an approved feature branch before
+a planned pause or at the end of a work session. Use a draft PR for
+unfinished work; describe the exact base and head, what changed, test
+results, blockers, assigned ownership and the next step. Update that
+record when new commits invalidate earlier evidence. Do not mix unrelated
+work or overwrite another contributor’s branch. Coordinate the shared
+public development branch with Josef and branch from its reviewed
+checkpoint when assigned. See [handoff rules](docs/development-handoff.md).
+
 Explain the change, why it is needed, affected files/components, tests,
 potential regressions and source/license implications. Follow established
 project conventions; do not add dependencies or duplicate functionality

@@ -12,7 +12,11 @@ publish releases or install to physical disks without explicit owner approval.
 
 Test the exact change and report changed files, commands, results, potential
 regressions and unverified assumptions. Keep handoff notes and avoid overlapping
-edits with other agents. Do not approve or merge your own changes, push to main,
+edits with other agents. Follow the [checkpoint and handoff rules](docs/development-handoff.md):
+record the exact base/head, tested and untested changes, blockers and next
+action; prepare a coherent source-only checkpoint before stopping or when
+usage/time is nearly exhausted. Push only to an approved feature branch
+with the maintainer’s authorization. A draft PR is not approval to merge. Do not approve or merge your own changes, push to main,
 override review, change repository permissions or authorize architecture
 changes. Respect [governance](GOVERNANCE.md) and the maintainer's decisions.
 Never disclose private source, credentials or build evidence.
