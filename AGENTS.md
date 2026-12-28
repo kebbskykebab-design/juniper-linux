@@ -18,7 +18,9 @@ publish releases or install to physical disks without explicit owner approval.
 
 Test the exact change and report changed files, commands, results, potential
 regressions and unverified assumptions. Keep handoff notes and avoid overlapping
-edits with other agents. Follow the [checkpoint and handoff rules](docs/development-handoff.md):
+edits with other agents. For work shared between developers or agents, follow
+[the agent continuation workflow](docs/agent-continuation.md) as well as the
+[checkpoint and handoff rules](docs/development-handoff.md):
 record the exact base/head, tested and untested changes, blockers and next
 action; prepare a coherent source-only checkpoint before stopping or when
 usage/time is nearly exhausted. Push only to an approved feature branch
