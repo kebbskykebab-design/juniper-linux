@@ -2,7 +2,7 @@
 
 # Public source development
 
-Use a disposable Linux directory and Python 3 (3.11 or later), Bash and Git for focused synthetic tests. From the repository root:
+Use a disposable Linux directory and Python 3 (3.11 or later), Bash, Git and GNU tar for focused synthetic tests. From the repository root:
 
 ```sh
 python3 -IB tests/test_seed_delta_public.py
@@ -11,9 +11,10 @@ python3 -IB tests/test_release_inventory_public.py
 python3 -IB tests/test_installer_menu_public.py
 python3 -IB tests/test_stage_void_base_files.py
 python3 -IB tests/sync-packages.py
+python3 -IB tests/test_pfetch_data_build_public.py
 python3 -IB tests/void-build.py
 ```
 
-These tests make temporary fixture files, use a fake local Git repository where needed, and exercise validation, menu behavior, staging, path checks and failure modes. They do not download package inputs, sign production packages, boot a real installer, write physical disks or validate an entire installed system. The hosted source-check workflow intentionally runs only these focused checks, not the historical manual integration tests in `tests/`.
+These tests make temporary fixture files, use a fake local Git repository where needed, and exercise validation, menu behavior, staging, path checks, synthetic Pfetch packaging and failure modes. They do not download package inputs, sign production packages, boot a real installer, write physical disks or validate an entire installed system. The hosted source-check workflow intentionally runs only these focused checks, not the historical manual integration tests in `tests/`.
 
 Before attempting any actual package work, read the [source status](../SOURCE-STATUS.md), [Void packaging notes](void-build.md), [reproducible builds](reproducible-builds.md) and [local upstream staging](void-base-files-staging.md). Exact historical locks and recipe pins must be reviewed together. Source inputs may need to be obtained and verified from public upstream sources before an isolated build; old package artifacts and private input archives are not provided here. No full build or ISO command is presently claimed to work from a plain checkout.
