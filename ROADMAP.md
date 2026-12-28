@@ -6,6 +6,19 @@ Build a secure, reliable and lightweight hybrid Linux distribution with a
 straightforward binary package experience and an optional source-based
 workflow. Keep reproducibility, maintainability and user control central.
 
+Juniper's three guiding principles are equally important:
+
+- **Lightweight:** a lean default system, minimal resource use and no unnecessary
+  dependencies or background services.
+- **Customizable:** users choose components, desktop environments, configuration
+  and binary/source workflows; optional features remain optional.
+- **Stable:** prioritize dependable updates, recovery, reproducible builds,
+  security and tested compatibility over unverified new features.
+
+Evaluate changes against all three principles throughout 0.4, 0.5 and 0.6.
+Measure resource use and regressions where relevant; do not sacrifice security
+or correctness merely to reduce size.
+
 The milestones below describe goals and acceptance criteria, not completed
 features or promised release dates. The source repository is public; no
 binary distribution release is being announced here. Current acceptance
