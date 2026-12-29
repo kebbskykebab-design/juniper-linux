@@ -1,8 +1,9 @@
 # Contributing
 
 Volunteers and the two active developers can propose work on independent
-subsystems. Discuss a scoped issue first to avoid duplicate work. Use a fork
-or approved feature branch, never push directly to main. Keep each PR focused.
+subsystems. Discuss a scoped issue first to avoid duplicating work. Use a fork
+or an approved feature branch, and never push directly to main. Keep each PR
+focused.
 
 ## Design principles
 
@@ -17,7 +18,7 @@ correctness for a smaller footprint.
 
 Keep work available to other developers: publish small, reviewed,
 coherent source-only checkpoints to an approved feature branch before
-a planned pause or at the end of a work session. Use a draft PR for
+a planned break or at the end of a work session. Use a draft PR for
 unfinished work; describe the exact base and head, what changed, test
 results, blockers, assigned ownership and the next step. Update that
 record when new commits invalidate earlier evidence. For handoff between
@@ -32,12 +33,12 @@ checkpoint when assigned. See [handoff rules](docs/development-handoff.md).
 Explain the change, why it is needed, affected files/components, tests,
 potential regressions and source/license implications. Follow established
 project conventions; do not add dependencies or duplicate functionality
-without a justified, reviewed need.
+without a justified and reviewed need.
 
 For build, architecture, package-management or security-sensitive work,
 discuss the design with both developers first and obtain Josef's explicit
 approval. Test changes using the actual documented entry points and report
-any missing evidence. Do not claim an unrun test passed.
+any missing evidence. Never claim that a test passed if it was not run.
 
 Only submit material you have the right to share. Do not upload private
 archives, credentials, keys, machine-specific data, unreleased images or
