@@ -4,8 +4,8 @@ Copyright 2026 kebbskykebab-design. Original Juniper documentation is licensed u
 
 # Reproducible build goals
 
-Juniper's build design uses explicit upstream source and package pins, expected hashes and a staged package set. The aim is to verify the inputs before an isolated, network-disabled build and to record enough information for independent reproduction.
+Juniper's build design uses explicit upstream source and package pins, expected hashes and a staged package set. The aim is to verify the inputs before building in an isolated environment with networking disabled, and to record enough information for independent reproduction.
 
-Review source revisions and expected digests before changing inputs; preserve upstream source and license notices rather than replacing them with the license for Juniper-authored work. Record exact package manifests and build-tool versions. A comparison should distinguish source, raw package archives, signed repository metadata, and full media images, because each has a different reproducibility surface.
+Review source revisions and expected digests before changing inputs; preserve upstream source and license notices rather than replacing them with the license for Juniper-authored work. Record exact package manifests and build-tool versions. Compare source, raw package archives, signed repository metadata and full media images separately, because each has a different reproducibility surface.
 
-A complete public build guide requires reviewed inputs, a supported toolchain, and verified instructions. A source-only export may omit private build inputs and historical QA evidence; this document is not a promise that the exported tree can reproduce an installer. Do not substitute unchecked downloads or claim independent reproducibility from source preflight alone.
+A complete public build guide requires reviewed inputs, a supported toolchain, and verified instructions. A source-only export may omit private build inputs and historical QA evidence. This document does not promise that the exported tree can reproduce an installer. Do not substitute unchecked downloads or claim independent reproducibility from source preflight alone.

@@ -6,8 +6,8 @@ Copyright 2026 kebbskykebab-design. [CC BY 4.0](https://creativecommons.org/lice
 
 This experimental source-only checkout deliberately omits eleven unchanged
 upstream files whose downstream redistribution review is unfinished. The
-Juniper package manifest still names those files; a plain checkout therefore
-is not an independently buildable distribution. Do not remove the manifest
+Juniper package manifest still names those files. A plain checkout is therefore
+not an independently buildable distribution. Do not remove the manifest
 entries or silently substitute different contents.
 
 Supply a separately staged Git repository containing the public Void
@@ -28,16 +28,16 @@ python3 -B tools/stage-void-base-files.py \
     --verify-only
 ```
 
-If all eleven upstream blobs and existing target paths pass, repeat with
-`--stage` to add missing source files. A second run should report zero newly
+If all eleven upstream blobs and existing target paths pass the checks,
+repeat with `--stage` to add missing source files. A second run should report zero newly
 staged files. The tool checks the exact pinned local Git commit, tree entries,
 blob sizes and SHA-256 digests, the exact staging/package manifests and regular
 file modes. It checks every input and destination before writing, rejects
 symlinks and unsafe paths, and does not overwrite differing existing files.
 Use an isolated directory not concurrently renamed or modified by others.
-There is no network retrieval or checkout/update step; missing local Git
-objects cause refusal. Source file mode is 0644; installation modes, if ever
-used, remain governed by the unchanged package manifest.
+There is no network retrieval or checkout/update step. The tool refuses to
+proceed if local Git objects are missing. Source file mode is 0644; installation
+modes, if ever used, remain governed by the unchanged package manifest.
 
 Staging is an input preparation step only. It does not resolve copyright or
 redistribution of the staged files, grant rights over Void or other upstream

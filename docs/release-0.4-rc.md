@@ -4,7 +4,7 @@ Copyright 2026 kebbskykebab-design. Original Juniper documentation is licensed u
 
 # Juniper 0.4 release readiness
 
-Status: development; release remains on hold. Publication of reviewed source is not approval of a binary release, update repository, install image or production trust anchor. No release commit or final media is selected here.
+Status: development. The release remains on hold. Publication of reviewed source is not approval of a binary release, update repository, install image or production trust anchor. No release commit or final media is selected here.
 
 ## Development progress — 28 December 2026
 
@@ -29,4 +29,4 @@ hash is included. Results from one build do not transfer to another.
 - Verify production signing, key custody, revocation and restoration policy without exposing private keys.
 - Validate the exact candidate in hosted CI and obtain physical UEFI acceptance or document an explicitly approved limitation.
 
-Source-only preflight does not certify a release, and earlier local or hosted trials cannot be transferred to different candidate bytes. A public release requires separate maintainer authorization.
+Source-only preflight does not certify a release. Earlier local or hosted trials cannot be treated as evidence for a candidate with different bytes. A public release requires separate maintainer authorization.
