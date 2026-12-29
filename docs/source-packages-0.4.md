@@ -4,7 +4,7 @@ Copyright 2026 kebbskykebab-design. Original Juniper documentation is licensed u
 
 # Optional source package workflow
 
-Juniper relies on XBPS for package management. The project is exploring an optional source workflow alongside binary installation, not as a replacement for it. It should keep source recipes reviewable, pin upstream revisions and checksums, resolve build dependencies in a declared environment, and install packages through the existing XBPS mechanism.
+Juniper relies on XBPS as its package manager.The project is exploring an optional source workflow alongside binary installation, not as a replacement for it. It should keep source recipes reviewable, pin upstream revisions and checksums, resolve build dependencies in a declared environment, and install packages through the existing XBPS mechanism.
 
 ## 0.5 target design
 
