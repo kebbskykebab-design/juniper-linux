@@ -2,7 +2,7 @@
 
 Juniper aims to be a lightweight, secure x86_64 glibc Linux distribution
 with XBPS package management, runit, a Juniper-branded UEFI TUI installer
-and a lightweight Xfce desktop. The project aims to combine convenient
+and a lightweight Xfce desktop. The goal is to combine the convenience of
 binary packages with reliable, opt-in builds from source.
 
 This public repository contains the reviewed source-only development
@@ -19,8 +19,8 @@ distribution. Some required inputs and historical QA evidence are withheld.
 | 0.5 | Planned first public beta: reliable source package builds, optional whole-system source builds, Binary / Source-only / Mixed installation modes and recovery. |
 | 0.6 | Planned maturity: hardware and package coverage, reliable updates, build performance and documentation. |
 
-Separate development QA has exercised VM installation and upgrade paths;
-these results are not acceptance of the public tree or a released image.
+Separate VM trials have exercised installation and upgrade paths. These
+results do not establish acceptance of the public tree or a released image.
 Release-grade builds, production trust, source/notice delivery and hardware
 validation remain open. See [release readiness](docs/release-0.4-rc.md).
 

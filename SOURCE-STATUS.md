@@ -2,9 +2,9 @@
 
 # Juniper Linux: source-development snapshot
 
-This is the reviewed **source-only development snapshot** for Juniper Linux 0.4. It contains Juniper's installer/TUI and build tooling, XBPS recipes and patch sources, filesystem and desktop identity configuration, pinned input metadata, and selected developer tests/guides. Juniper targets x86_64 glibc and UEFI; its installer and optional source-based packaging remain in development.
+This is the reviewed **source-only development snapshot** for Juniper Linux 0.4. It contains Juniper's installer/TUI and build tooling, XBPS recipes and patch sources, filesystem and desktop identity configuration, pinned input metadata, and selected developer tests/guides. Juniper targets x86_64 glibc and UEFI. The installer and optional source-based packaging are still in development.
 
-This is not a release, a signed package feed, a bootable image, or a full independently reproducible distribution. Historical package and QA locks are retained as development evidence, not proof of the new public snapshot's build or security. Some public package recipe metadata/revisions have been updated for license clarity and the Xfce configuration has been newly implemented; final artifacts must be built and tested separately. The previous binary packages and their signatures are not included or reclassified.
+This is not a release, a signed package feed, a bootable image, or a full independently reproducible distribution. Historical package and QA locks are retained as development evidence, not proof of the new public snapshot's build or security. Some public package recipe metadata/revisions have been updated for license clarity, and the Xfce configuration has been newly implemented. Final artifacts must be built and tested separately. The previous binary packages and their signatures are not included or reclassified.
 
 ## Evidence and current development status
 
@@ -15,7 +15,8 @@ assemble a signed release image.
 
 Separate development candidates have undergone tests in disposable UEFI
 virtual machines, including CLI and Xfce installation, cold boot, and
-upgrades. Such results refer to the tested development artifacts only.
+upgrades. These results apply only to the development artifacts that were
+tested.
 They are not evidence that the exported source can reproduce those artifacts,
 that physical hardware works, or that a production trust anchor is ready.
 Private QA logs, archives and build evidence are not redistributed here. The

@@ -2,19 +2,20 @@
 
 # Development checkpoints and handoff
 
-The goal is that another developer or agent can resume a task without access
+The goal is to let another developer or agent resume a task without access
 to a previous agent session or a specific computer. Maintain a small,
 reviewable public source checkpoint rather than waiting until a release.
 
 1. Pick a scoped issue, record the owner, and agree on the base commit and
-   feature branch. Check open tasks first to avoid duplicated work. The
+   feature branch. Check open tasks first to avoid duplicating work. The
    maintainer may designate a shared integration branch for current development;
    individual changes still use separate feature branches or forks.
 2. At coherent milestones and before a planned stop, test the exact changed
-   source and prepare a checkpoint. Commit only intended files; preserve other
-   working changes. If a change is unfinished, use a draft pull request and
-   mark it as such. Follow the maintainer’s authorization and repository rules.
-3. A public handoff records the base and head in this repository, scope and
+   source and prepare a checkpoint. Commit only the intended files and leave
+   other working changes untouched. If a change is unfinished, use a draft
+   pull request and mark it as such. Follow the maintainer’s authorization
+   and repository rules.
+3. A public handoff records the base and head commits in this repository, scope and
    ownership, changed components, reproducible test commands and results,
    failures or unverified assumptions, remaining blockers, and one concrete
    next step. Update the record when the code changes. If interrupted before
@@ -27,8 +28,8 @@ reviewable public source checkpoint rather than waiting until a release.
    copy excluded legacy files blindly or replace public license fixes.
 5. The next contributor starts from the approved public commit, reads the
    handoff, confirms the task is unclaimed or assigned to them, and opens an
-   independent PR. Keep the public branch current through reviewed integration;
-   no force pushes, direct main writes, automatic merges or review bypasses.
+   independent PR. Keep the public branch current through reviewed integration.
+   Do not force-push, write directly to main, merge automatically or bypass review.
 
 Source checkpoints and synthetic checks are not release approval. A private
 QA result applies only to the exact tested artifacts. If it cannot be shared,

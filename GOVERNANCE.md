@@ -1,13 +1,14 @@
 # Governance
 
-Josef (@kebbskykebab-design) is owner and principal maintainer. The second
+Josef (@kebbskykebab-design) is the owner and principal maintainer. The second
 active developer is @spopslop1-debug, with ordinary Write access after accepting
 the invitation. Both developers may own subsystems, work independently on agreed
-tasks, propose architecture changes and review pull requests. Decisions should be discussed
-openly and recorded; Josef has final approval of main and release decisions.
+tasks, propose architecture changes and review pull requests. Decisions
+should be discussed openly and recorded. Josef has final approval of main
+and release decisions.
 
-Every change goes through PR review and applicable CI. A PR by another
-developer or volunteer requires Josef's explicit approval; no contributor
+Every change goes through PR review and the applicable CI checks. A PR by
+another developer or volunteer requires Josef's explicit approval; no contributor
 or agent may merge it without that approval. For Josef-authored PRs, his
 authorship is his authorization, and the other developer must independently
 review. New reviewable commits invalidate approvals. Resolve review threads.
@@ -21,7 +22,7 @@ contributor or bot bypass is prohibited.
 
 Volunteers should use forks; do not grant them unnecessary Write or admin
 access. Both named code owners must have accepted Write access before relying
-on CODEOWNERS. An invitation alone does not grant access or count as review.
+on CODEOWNERS. An invitation alone does not grant access or count as a review.
 Code-owner review alone is not a conditional owner-identity guarantee; Josef
 must explicitly approve every PR he did not author before his final merge.
 Only Josef may merge. Required CI must be verified on the exact head before

@@ -10,8 +10,8 @@ Before a release, validate the exact candidate source and matching optical/USB m
 
 ## Acceptance matrix
 
-For each candidate, record all combinations independently rather than
-assuming that a pass on one route covers the others:
+For each candidate, record all combinations independently. A pass on one route
+does not cover the others:
 
 | Dimension | Cases |
 | --- | --- |
@@ -22,12 +22,12 @@ assuming that a pass on one route covers the others:
 | Lifecycle | Supported signed upgrade baselines, reboot, rollback and USB recovery |
 
 Separate development VM trials have exercised the fresh-installation
-matrix and direct upgrades; final candidate acceptance, desktop and
-recovery checks still need the exact release artifacts. Evidence must not
+matrix and direct upgrades. Final candidate acceptance, desktop checks and
+recovery checks still require the exact release artifacts. Evidence must not
 be carried over to a rebuild with different bytes.
 
 ## Safety and evidence
 
 Disk safety is a release gate. Test cancellation, refusal of mounted or protected targets, and recovery after interruption against disposable disk images containing sentinel data. Compare disk and partition contents before and after refused operations. Never use a real disk or user data for destructive tests without explicit permission and safeguards.
 
-Record reproducible test inputs, hashes, environment and actual results. VM results are not physical-hardware acceptance. A failed, unavailable or skipped test remains unresolved; prior results are historical, not evidence for a new build.
+Record reproducible test inputs, hashes, environment and actual results. VM results are not physical-hardware acceptance. A failed, unavailable or skipped test remains unresolved. Prior results are historical, not evidence for a new build.

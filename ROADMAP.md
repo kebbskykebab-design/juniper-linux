@@ -2,9 +2,9 @@
 
 ## Project goal
 
-Build a secure, reliable and lightweight hybrid Linux distribution with a
-straightforward binary package experience and an optional source-based
-workflow. Keep reproducibility, maintainability and user control central.
+Build a secure, reliable and lightweight hybrid Linux distribution that
+offers straightforward binary package installation and an optional source-based
+workflow. Reproducibility, maintainability and user control are central.
 
 Juniper's three guiding principles are equally important:
 
@@ -20,9 +20,9 @@ Measure resource use and regressions where relevant; do not sacrifice security
 or correctness merely to reduce size.
 
 The milestones below describe goals and acceptance criteria, not completed
-features or promised release dates. The source repository is public; no
-binary distribution release is being announced here. Current acceptance
-criteria and evidence boundaries are tracked in [0.4 release readiness](docs/release-0.4-rc.md).
+features or promised release dates. The source repository is public. This is
+not a binary distribution release announcement. Current acceptance criteria
+and evidence boundaries are tracked in [0.4 release readiness](docs/release-0.4-rc.md).
 
 ## 0.4 — Stabilization
 
@@ -45,9 +45,9 @@ and maintainer approval of licensing, signing and physical-testing limitations.
 
 ## 0.5 — Target: first public beta
 
-- Main feature: make building individual packages from verified sources
-  reliable, including dependency resolution, isolated builds, reproducible
-  output and installation through XBPS.
+- Main feature: make building individual packages from verified sources a
+  reliable process, including dependency resolution, isolated builds,
+  reproducible output and installation through XBPS.
 - Provide an optional whole-system source build; retain the normal binary path.
 - Preserve the existing Juniper-branded TUI installer (`juniper-install`),
   its familiar interface and normal installation workflow without a redesign.

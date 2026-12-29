@@ -4,16 +4,16 @@ Copyright 2026 kebbskykebab-design. Original Juniper documentation is licensed u
 
 # Optional source package workflow
 
-Juniper uses XBPS as its package-management foundation. An optional source workflow is being explored alongside binary installation, not as a replacement for it. It should keep source recipes reviewable, pin upstream revisions and checksums, resolve build dependencies in a declared environment, and install packages through the existing XBPS mechanism.
+Juniper relies on XBPS as its package manager.The project is exploring an optional source workflow alongside binary installation, not as a replacement for it. It should keep source recipes reviewable, pin upstream revisions and checksums, resolve build dependencies in a declared environment, and install packages through the existing XBPS mechanism.
 
 ## 0.5 target design
 
-The source workflow is intended to be a primary 0.5 milestone. Evaluate
+The source workflow is a primary goal for 0.5. Evaluate
 Void's existing xbps-src approach before creating a new builder. Retain
 XBPS as the installation mechanism. Build from pinned recipes and verified
 source archives in isolated environments, track build dependencies and
 record package hashes and notice metadata. Test offline builds from staged
-inputs and reproducibility on independent build environments.
+inputs and check reproducibility in independent build environments.
 
 The optional whole-system source-build path is a separate, larger target.
 It must not replace the ordinary installer or require users to compile the
