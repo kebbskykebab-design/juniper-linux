@@ -4,7 +4,7 @@ Copyright 2026 kebbskykebab-design. Original Juniper documentation is licensed u
 
 # Void-derived packaging architecture
 
-Juniper builds on Void Linux packaging concepts, including XBPS and runit. Juniper-specific recipes and configuration are kept separate from upstream inputs. Upstream metadata, license notices and source provenance must remain attributable.
+Juniper builds on Void Linux packaging concepts, including XBPS and runit. Juniper is a non-systemd distribution: runit provides init and service supervision. Juniper-specific recipes and configuration are kept separate from upstream inputs. Upstream metadata, license notices and source provenance must remain attributable.
 
 The development build design uses a pinned upstream packaging tree and verified package/source inputs. Build in an isolated environment, preferably a disposable virtual machine. Avoid mixing files from different build locks. Review recipe modifications against the pinned source before attempting synchronization or package generation.
 
