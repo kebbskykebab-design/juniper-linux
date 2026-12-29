@@ -2,11 +2,22 @@
 # Copyright (C) kebbskykebab-design
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-PF_CUSTOM_ASCII=${PF_CUSTOM_ASCII-/usr/share/juniper/logo-small.txt}
+if [ -z "${PF_CUSTOM_ASCII+x}${PF_ASCII+x}${PF_SOURCE+x}" ]; then
+	PF_CUSTOM_ASCII=/usr/share/juniper/logo-small.txt
+	if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR+x}" ] && [ "${PF_COLOR:-1}" = 1 ]; then
+		PF_CUSTOM_ASCII=/usr/share/juniper/logo-pfetch.txt
+	fi
+fi
 PF_INFO=${PF_INFO-'ascii title os kernel uptime shell de wm cpus memory'}
 PF_SEP=${PF_SEP-': '}
 export PF_CUSTOM_ASCII PF_INFO PF_SEP
 
 # Let Pfetch query the account and hostname instead of using a stale environment.
 unset USER HOSTNAME
-exec /usr/libexec/juniper/pfetch "$@"
+# Pfetch emits cursor movement even with PF_COLOR=0.
+if ! [ -t 1 ] || [ "${TERM:-dumb}" = dumb ] || [ -n "${NO_COLOR+x}" ]; then
+	output=$(PF_COLOR=0 /usr/libexec/juniper/pfetch "$@") || exit $?
+	printf '%s\n' "$output" | sed "s/$(printf '\033')\\[[0-9?;]*[A-Za-z]//g"
+else
+	exec /usr/libexec/juniper/pfetch "$@"
+fi

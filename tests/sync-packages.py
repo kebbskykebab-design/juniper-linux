@@ -80,6 +80,15 @@ class SyncPackagesTest(unittest.TestCase):
             "juniper-desktop-xfce/files/gtk.css": 0o644,
             "juniper-desktop-xfce/files/logo.txt": 0o644,
         }
+        for package, assets in {
+            "juniper-branding": ("logo-v1.tsv", "render.awk", "screenfetch-logo.sh"),
+            "juniper-desktop-xfce": ("juniper.jpg", "meadows.jpg", "mountain.jpg", "old-growth.jpg", "winter.jpg"),
+        }.items():
+            for asset in assets:
+                name = f"{package}/files/{asset}"
+                expected[name] = 0o644
+                self.assertEqual((self.srcpkgs / name).read_bytes(),
+                                 (self.root / "packages/base" / name).read_bytes())
         for name, mode in expected.items():
             self.assertEqual(stat.S_IMODE((self.srcpkgs / name).stat().st_mode), mode, name)
         self.assertEqual((self.srcpkgs / "juniper-release/files/logo.txt").read_bytes(),

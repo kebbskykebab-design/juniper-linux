@@ -7,9 +7,22 @@ if [ "$#" -gt 0 ]; then
 	shift
 fi
 
+# Registry entries select a fixed data format, never a program or argument.
+if [ "$tool" = logo ]; then
+	[ "$#" -eq 1 ] || exit 2
+	format=$(awk -v key="$1" '$1 == key {print $2; exit}' "$share/logo-v1.tsv")
+	case "$format" in
+		full) cat "$share/logo.txt" ;;
+		compact) cat "$share/logo-small.txt" ;;
+		fastfetch|fastfetch-small|neo) cat "$share/logo-$format.txt" ;;
+		*) exit 2 ;;
+	esac
+	exit
+fi
 case "$tool" in
 	-h|--help)
 		printf '%s\n' 'Usage: juniper-fetch [fastfetch|pfetch|neofetch|neowofetch|screenfetch|hyfetch] [options]'
+		printf '%s\n' '       juniper-fetch logo NAME (see /usr/share/juniper/logo-v1.tsv)'
 		exit 0 ;;
 	fastfetch|neofetch|neowofetch|screenfetch|hyfetch) program=$tool ;;
 	pfetch) program=juniper-pfetch ;;
@@ -27,18 +40,67 @@ fi
 unset USER HOSTNAME
 
 logo=$share/logo-small.txt
+config_home=${XDG_CONFIG_HOME:-${HOME:-}/.config}
+color=true
+if ! [ -t 1 ] || [ "${TERM:-dumb}" = dumb ] || [ -n "${NO_COLOR+x}" ]; then
+	color=false
+	export NO_COLOR=1
+fi
+# Explicit options and saved native settings take precedence.
 case "$tool" in
-	fastfetch) exec "$program" --logo-type file-raw --logo "$logo" "$@" ;;
-	neofetch) exec "$program" --ascii "$logo" "$@" ;;
+	fastfetch)
+		if [ -f "$config_home/fastfetch/config.jsonc" ]; then
+			export XDG_CONFIG_HOME="$config_home"
+			exec "$program" "$@"
+		fi
+		if [ "$#" -gt 0 ]; then exec "$program" "$@"; fi ;;
+	neofetch|neowofetch)
+		if [ "$#" -gt 0 ] || [ -f "$config_home/neofetch/config.conf" ]; then
+			exec "$program" "$@"
+		fi ;;
+	screenfetch)
+		# Native options and the user's startup file can select other layouts.
+		if [ "$#" -gt 0 ] || [ -f "${HOME:-}/.screenfetchOR" ]; then
+			exec "$program" "$@"
+		fi ;;
+	hyfetch)
+		for option do
+			case "$option" in
+				-a*|--ascii*|--logo*|--no-ascii*) exec "$program" "$@" ;;
+			esac
+		done ;;
+esac
+# Legacy readers emit terminal controls even when redirected.
+display() {
+	if "$color"; then exec "$program" "$@"; fi
+	output=$("$program" "$@") || exit $?
+	printf '%s\n' "$output" | sed "s/$(printf '\033')\\[[0-9?;]*[A-Za-z]//g"
+	exit
+}
+
+case "$tool" in
+	fastfetch)
+		green=green blue=light_blue
+		case "${COLORTERM:-}:${TERM:-}" in
+			truecolor:*|24bit:*) green='#269957' blue='#3784ed' ;;
+			*:*-256color) green='38;5;35' blue='38;5;69' ;;
+		esac
+		exec "$program" --logo-type file --logo "$share/logo-fastfetch-small.txt" \
+			--logo-color-1 "$green" --logo-color-2 "$blue" ;;
+	neofetch)
+		if "$color"; then exec "$program" --config none --ascii "$share/logo-neo.txt" --ascii_colors 2 12; fi
+		display --config none --ascii "$logo" ;;
 	# Neowofetch also needs an explicit stdout mode to keep its art in pipes.
-	neowofetch) exec "$program" --stdout=off --ascii "$logo" "$@" ;;
-	screenfetch) exec "$program" -a "$share/screenfetch-logo.sh" "$@" ;;
+	neowofetch)
+		if "$color"; then exec "$program" --config none --ascii "$share/logo-neo.txt" --ascii_colors 2 12; fi
+		display --config none --stdout=off --ascii "$logo" ;;
+	screenfetch) display -n -a "$share/screenfetch-logo.sh" ;;
 	hyfetch)
 		# Let explicit configuration and setup use Hyfetch's own defaults.
 		for option do
 			case "$option" in
 				-c|--config|-C*|--config-file|--config-file=*)
-					exec "$program" --ascii-file "$logo" "$@" ;;
+					display --ascii-file "$logo" "$@" ;;
 			esac
 		done
 		# Hyfetch's native and legacy runners look in different locations.
@@ -46,6 +108,6 @@ case "$tool" in
 			      "${HOME:-}/.config/hyfetch.json" "$share/hyfetch.json"; do
 			[ ! -e "$config" ] || break
 		done
-		exec "$program" --config-file "$config" --ascii-file "$logo" "$@" ;;
+		display --config-file "$config" --ascii-file "$logo" "$@" ;;
 	pfetch) exec "$program" "$@" ;;
 esac

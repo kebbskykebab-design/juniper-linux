@@ -30,6 +30,10 @@ check_fetch() {
 		echo "$name failed to run" >&2
 		return 1
 	fi
+	if grep -q "$(printf '\033')" "$output"; then
+		echo "$name emitted terminal escapes in a pipe" >&2
+		return 1
+	fi
 	sed -i -E 's/\r//g; s/\x1b\[[0-?]*[ -\/]*[@-~]//g' "$output"
 
 	# Match consecutive rows at the left margin, preserving every pixel and its alignment.

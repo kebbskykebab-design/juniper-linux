@@ -1,15 +1,10 @@
-# Screenfetch sources this to render the same compact grid as Pfetch.
+# Screenfetch 3.9.1 sources -a before printing the fields in -n text mode.
+# Print the grid here to avoid the random row shuffle in its ASCII compositor.
 distro_more=$( . /etc/os-release; printf '%s' "$PRETTY_NAME" )
-startline=0
-logowidth=0
-mapfile -t fulloutput < /usr/share/juniper/logo-small.txt
-for juniper_row in "${fulloutput[@]}"; do
-	if (( ${#juniper_row} > logowidth )); then
-		logowidth=${#juniper_row}
+while IFS= read -r juniper_line; do
+	if [[ -t 1 && ${TERM:-dumb} != dumb && ! -v NO_COLOR ]]; then
+		juniper_line=$'\033[32m'"${juniper_line//o/$'\033[94mo\033[32m'}"$'\033[0m'
 	fi
-done
-logowidth=$((logowidth + 3))
-for juniper_row in "${!fulloutput[@]}"; do
-	printf -v "fulloutput[$juniper_row]" '%-*s%%s' "$logowidth" "${fulloutput[$juniper_row]}"
-done
-unset juniper_row
+	printf '%s\n' "$juniper_line" || exit 1
+done < /usr/share/juniper/logo-small.txt || exit 1
+unset juniper_line

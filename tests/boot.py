@@ -24,6 +24,9 @@ args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(mode=0o700)
 project = Path(__file__).resolve().parents[1]
+release_revision = int(next(line.split("=", 1)[1] for line in
+    (project / "packages/base/juniper-release/template").read_text().splitlines()
+    if line.startswith("revision=")))
 version = (project / "rootfs/usr/share/juniper/version").read_text().strip()
 pretty_name = f"Juniper Linux {version}"
 full_logo = (project / "rootfs/usr/share/juniper/logo.txt").read_bytes()
@@ -43,7 +46,7 @@ public = out / "http"
 public.mkdir()
 shutil.copytree(args.repo_dir / "r2", public / "current")
 # The negative test serves a damaged archive solely from this private fixture.
-archive = public / "current" / f"juniper-release-{version}_2.noarch.xbps"
+archive = public / "current" / f"juniper-release-{version}_{release_revision + 1}.noarch.xbps"
 with archive.open("r+b") as package:
     first = package.read(1)
     package.seek(0)
@@ -136,7 +139,7 @@ with ThreadingHTTPServer(("127.0.0.1", 18080), handler) as server:
                          test -s /boot/efi/EFI/BOOT/BOOTX64.EFI &&
                          ! xbps-query -p pkgver juniper-desktop-xfce &&
                          getconf GNU_LIBC_VERSION | grep -q '^glibc '""")
-            revision(vm, 1 if boot == 1 else 2)
+            revision(vm, release_revision if boot == 1 else release_revision + 1)
             check(vm, r""". /etc/os-release && test "$ID_LIKE" = void &&
                          fastfetch --pipe false > /tmp/fetch-output &&
                          sed -i -E $'s/\e\\[[0-9;?]*[[:alpha:]]//g' /tmp/fetch-output &&
@@ -202,10 +205,10 @@ with ThreadingHTTPServer(("127.0.0.1", 18080), handler) as server:
                 check(vm, """if xbps-install -Sy juniper-release > /tmp/bad-package.log 2>&1; then exit 1; fi
                              cat /tmp/bad-package.log
                              grep -F 'the RSA signature is not valid' /tmp/bad-package.log""")
-                revision(vm, 1)
+                revision(vm, release_revision)
                 shutil.copyfile(args.repo_dir / "r2" / archive.name, archive)
                 check(vm, "xbps-install -Sy juniper-release")
-                revision(vm, 2)
+                revision(vm, release_revision + 1)
             check(vm, 'test "$(xbps-query -p repository juniper-release)" = http://10.0.2.2:18080/current')
             if args.kernel_cache:
                 if boot == 1:

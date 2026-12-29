@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 pkgname=juniper-pfetch
 version=1.11.0
-revision=2
+revision=3
 wrksrc="pfetch-edb1a9aed4ca3eda5364f29a21ab231507b40346"
-depends="juniper-branding>=0.1_5"
+depends="juniper-branding>=0.1_6"
 short_desc="Pfetch system information with the compact Juniper logo"
 maintainer="Juniper Linux"
 license="MIT AND GPL-3.0-or-later"

@@ -101,6 +101,11 @@ for path, owner in {"/etc/os-release": "juniper-base-files", "/usr/lib/os-releas
                     "/usr/share/juniper/hyfetch.json": "juniper-branding",
                     "/usr/bin/juniper-pfetch": "juniper-pfetch", "/usr/libexec/juniper/pfetch": "juniper-pfetch",
                     "/etc/runit/1": "runit-void", "/etc/hostname": "runit-void", "/etc/default/grub": "grub",
+                    "/usr/share/backgrounds/juniper/mountain.jpg": "juniper-desktop-xfce",
+                    "/usr/share/backgrounds/juniper/old-growth.jpg": "juniper-desktop-xfce",
+                    "/usr/share/backgrounds/juniper/winter.jpg": "juniper-desktop-xfce",
+                    "/usr/share/backgrounds/juniper/meadows.jpg": "juniper-desktop-xfce",
+                    "/usr/share/backgrounds/juniper/juniper.jpg": "juniper-desktop-xfce",
                     "/usr/share/backgrounds/juniper/ridgeline.svg": "juniper-desktop-xfce"}.items():
     assert owners[path] == [owner], (path, owners[path])
 assert "juniper-branding" not in owners.get("/etc/motd", [])

@@ -28,7 +28,7 @@ add_file() {
 for pkg in juniper-branding juniper-desktop-xfce juniper-pfetch; do
     add_file "$repo/packages/base/$pkg/template" "$pkg/template" 644
 done
-for file in motd.sh fastfetch.jsonc hyfetch.json prompt.sh small-logo.awk screenfetch-logo.sh; do
+for file in motd.sh fastfetch.jsonc hyfetch.json prompt.sh small-logo.awk render.awk logo-v1.tsv screenfetch-logo.sh; do
     add_file "$repo/packages/base/juniper-branding/files/$file" "juniper-branding/files/$file" 644
 done
 add_file "$repo/packages/base/juniper-branding/files/juniper-fetch" juniper-branding/files/juniper-fetch 755
@@ -38,7 +38,7 @@ add_file "$repo/rootfs/etc/hostname" juniper-branding/files/hostname 644
 add_file "$repo/packages/base/juniper-pfetch/files/juniper-pfetch" juniper-pfetch/files/juniper-pfetch 755
 add_file "$repo/LICENSES/GPL-3.0-or-later.txt" juniper-pfetch/files/GPL-3.0-or-later.txt 644
 add_file "$repo/rootfs/usr/share/juniper/logo.txt" juniper-branding/files/logo.txt 644
-for file in ridgeline.svg session.desktop session.sh seat.conf greeter.conf gtk.css panel.xml wallpaper.desktop xsettings.xml; do
+for file in ridgeline.svg mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg session.desktop session.sh seat.conf greeter.conf gtk.css panel.xml wallpaper.desktop xsettings.xml; do
     add_file "$repo/packages/base/juniper-desktop-xfce/files/$file" "juniper-desktop-xfce/files/$file" 644
 done
 add_file "$repo/rootfs/usr/share/juniper/logo.txt" juniper-desktop-xfce/files/logo.txt 644
