@@ -1,9 +1,12 @@
 # Juniper Linux
 
-Juniper aims to be a lightweight, secure x86_64 glibc Linux distribution
-with XBPS package management, runit, a Juniper-branded UEFI TUI installer
-and a lightweight Xfce desktop. The goal is to combine the convenience of
-binary packages with reliable, opt-in builds from source.
+**Website:** [juniperlinux.pages.dev](https://juniperlinux.pages.dev/)
+
+Juniper aims to be a lightweight, secure, non-systemd x86_64 glibc Linux
+distribution with XBPS package management, runit for init and service
+supervision, a Juniper-branded UEFI TUI installer and a lightweight Xfce
+desktop. The goal is to combine the convenience of binary packages with
+reliable, opt-in builds from source.
 
 This public repository contains the reviewed source-only development
 snapshot for Juniper Linux 0.4. It includes installer and build tooling,

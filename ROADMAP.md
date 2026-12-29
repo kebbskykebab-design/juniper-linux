@@ -4,7 +4,8 @@
 
 Build a secure, reliable and lightweight hybrid Linux distribution that
 offers straightforward binary package installation and an optional source-based
-workflow. Reproducibility, maintainability and user control are central.
+workflow. Juniper uses runit for init and service supervision rather than
+systemd. Reproducibility, maintainability and user control are central.
 
 Juniper's three guiding principles are equally important:
 
