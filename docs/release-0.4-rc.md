@@ -25,7 +25,7 @@ hash is included. Results from one build do not transfer to another.
 
 - Review security and license correspondence for the exact shipped components, including embedded files and third-party material.
 - Seal the complete source and toolchain inputs, then independently repeat the isolated build and compare outputs.
-- Validate the exact candidate installer, both system profiles, update, rollback and recovery in disposable environments.
+- Validate the exact candidate installer, both system profiles, update, rollback and recovery in disposable KVM guests. Follow the [installer acceptance requirements](installer-acceptance-0.4.md).
 - Verify production signing, key custody, revocation and restoration policy without exposing private keys.
 - Validate the exact candidate in hosted CI and obtain physical UEFI acceptance or document an explicitly approved limitation.
 
