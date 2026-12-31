@@ -1,8 +1,8 @@
 pkgname=juniper-desktop-xfce
 version=0.1
-revision=3
+revision=4
 create_wrksrc=yes
-depends="juniper-branding>=0.1_6 xfce4>=4.20 lightdm>=0 lightdm-gtk-greeter>=0 xorg-server>=0
+depends="juniper-branding>=0.1_7 xfce4>=4.20 lightdm>=0 lightdm-gtk-greeter>=0 xorg-server>=0
  xf86-input-libinput>=0 mesa-dri>=0 dbus>=0 elogind>=0 adwaita-icon-theme>=0 xauth>=0
  xrandr>=0 xrdb>=0 librsvg>=0 dejavu-fonts-ttf>=0"
 short_desc="Juniper Linux Xfce session, panel, greeter and artwork"
@@ -12,10 +12,6 @@ homepage="https://github.com/kebbskykebab-design/juniper-linux"
 do_install() {
 	local share="$DESTDIR/usr/share" xdg="$DESTDIR/usr/share/juniper/xdg"
 	install -Dm644 "$FILESDIR/ridgeline.svg" "$share/backgrounds/juniper/ridgeline.svg"
-	local image
-	for image in mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg; do
-		install -m644 "$FILESDIR/$image" "$share/backgrounds/juniper/$image" || return 1
-	done
 	install -Dm644 "$FILESDIR/session.desktop" "$share/xsessions/juniper-xfce.desktop"
 	install -Dm755 "$FILESDIR/session.sh" "$DESTDIR/usr/libexec/juniper-xfce"
 	install -Dm644 "$FILESDIR/seat.conf" "$share/lightdm/lightdm.conf.d/60-juniper.conf"

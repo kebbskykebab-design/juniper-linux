@@ -27,6 +27,14 @@ PAYLOAD = {
     "pfetch.1": b".TH PFETCH 1\n.SH NAME\nsynthetic pfetch fixture\n",
     "LICENSE": b"Synthetic fixture license text, not upstream MIT notice.\n",
 }
+PATCHED = PAYLOAD["pfetch"].replace(b"synthetic pfetch", b"patched synthetic pfetch")
+PATCH = b"""--- a/pfetch
++++ b/pfetch
+@@ -1,2 +1,2 @@
+ #!/bin/sh
+-printf 'synthetic pfetch fixture\\n'
++printf 'patched synthetic pfetch fixture\\n'
+"""
 
 
 class PfetchDataBuilder(unittest.TestCase):
@@ -51,8 +59,17 @@ class PfetchDataBuilder(unittest.TestCase):
                 tar.addfile(member, io.BytesIO(body))
         digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
         template = self.repo / RECIPE / "template"
+        self.patch = self.repo / RECIPE / "patches/juniper-default.patch"
+        self.patch.parent.mkdir()
+        self.patch.write_bytes(PATCH)
+        self.notice = self.repo / RECIPE / "UPSTREAM-LICENSE"
+        self.notice.write_bytes(PAYLOAD["LICENSE"])
         body, replacements = re.subn(r"^checksum=[0-9a-f]{64}$", f"checksum={digest}",
                                      template.read_text(), flags=re.MULTILINE)
+        self.assertEqual(replacements, 1)
+        body, replacements = re.subn(r"^_patched_sha256=[0-9a-f]{64}$",
+                                     "_patched_sha256=" + hashlib.sha256(PATCHED).hexdigest(),
+                                     body, flags=re.MULTILINE)
         self.assertEqual(replacements, 1)
         template.write_text(body)
         self.work = self.root / "work"
@@ -88,24 +105,45 @@ class PfetchDataBuilder(unittest.TestCase):
         self.assertNotEqual(self.run_builder().returncode, 0)
         self.assertFalse(self.log.exists())
 
+    def test_wrong_patched_output_refuses_before_create(self):
+        self.patch.write_bytes(PATCH.replace(b"patched synthetic", b"different synthetic"))
+        self.assertNotEqual(self.run_builder().returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_wrong_notice_refuses_before_create(self):
+        self.notice.write_bytes(b"other notice\n")
+        self.assertNotEqual(self.run_builder().returncode, 0)
+        self.assertFalse(self.log.exists())
+
     def test_corrected_builder_stages_license_and_expected_payload(self):
         result = self.run_builder()
         self.assertEqual(result.returncode, 0, result.stderr)
         args = json.loads(self.log.read_text())
         self.assertEqual(args[args.index("-A") + 1], "noarch")
-        self.assertEqual(args[args.index("-n") + 1], "juniper-pfetch-1.11.0_3")
-        self.assertEqual(args[args.index("-D") + 1], "juniper-branding>=0.1_6")
+        self.assertEqual(args[args.index("-n") + 1], "juniper-pfetch-1.11.0_4")
+        self.assertEqual(args[args.index("-D") + 1], "juniper-branding>=0.1_7")
+        self.assertEqual(args[args.index("-C") + 1], "pfetch>=0")
+        self.assertNotIn("-R", args)
         self.assertEqual(args[args.index("-l") + 1], "MIT AND GPL-3.0-or-later")
         dest = pathlib.Path(args[-1])
         self.assertEqual(dest, self.work / "juniper-pfetch-tree")
         expected = {
             "usr/bin/juniper-pfetch": ((self.repo / RECIPE / "files/juniper-pfetch").read_bytes(), 0o755),
-            "usr/libexec/juniper/pfetch": (PAYLOAD["pfetch"], 0o755),
-            "usr/share/man/man1/juniper-pfetch.1": (PAYLOAD["pfetch.1"], 0o644),
+            "usr/bin/pfetch": (PATCHED, 0o755),
+            "usr/share/man/man1/pfetch.1": (PAYLOAD["pfetch.1"], 0o644),
             "usr/share/licenses/juniper-pfetch/LICENSE": (PAYLOAD["LICENSE"], 0o644),
             "usr/share/licenses/juniper-pfetch/GPL-3.0-or-later.txt": ((self.repo / LICENSE).read_bytes(), 0o644),
         }
-        self.assertEqual({str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file()}, set(expected))
+        links = {"usr/libexec/juniper/pfetch": "../../bin/pfetch",
+                 "usr/share/man/man1/juniper-pfetch.1": "pfetch.1"}
+        self.assertEqual({str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_symlink()}, set(links))
+        for name, target in links.items():
+            path = dest / name
+            self.assertEqual(os.readlink(path), target)
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.lstat().st_mtime, EPOCH)
+        self.assertEqual({str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file() and not p.is_symlink()},
+                         set(expected))
         for name, (body, mode) in expected.items():
             path = dest / name
             self.assertEqual(path.read_bytes(), body, name)

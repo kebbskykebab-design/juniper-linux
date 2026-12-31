@@ -25,7 +25,7 @@ add_file() {
     paths+=("$2")
     modes+=("$3")
 }
-for pkg in juniper-branding juniper-desktop-xfce juniper-pfetch; do
+for pkg in juniper-branding juniper-desktop-xfce juniper-pfetch juniper-wallpapers; do
     add_file "$repo/packages/base/$pkg/template" "$pkg/template" 644
 done
 for file in motd.sh fastfetch.jsonc hyfetch.json prompt.sh small-logo.awk render.awk logo-v1.tsv screenfetch-logo.sh; do
@@ -36,9 +36,14 @@ add_file "$repo/packages/base/juniper-branding/files/juniper-motd" juniper-brand
 add_file "$repo/packages/base/juniper-branding/files/juniper-migrate-hostname" juniper-branding/files/juniper-migrate-hostname 755
 add_file "$repo/rootfs/etc/hostname" juniper-branding/files/hostname 644
 add_file "$repo/packages/base/juniper-pfetch/files/juniper-pfetch" juniper-pfetch/files/juniper-pfetch 755
+add_file "$repo/packages/base/juniper-pfetch/UPSTREAM-LICENSE" juniper-pfetch/files/UPSTREAM-LICENSE 644
+add_file "$repo/packages/base/juniper-pfetch/patches/juniper-default.patch" juniper-pfetch/patches/juniper-default.patch 644
 add_file "$repo/LICENSES/GPL-3.0-or-later.txt" juniper-pfetch/files/GPL-3.0-or-later.txt 644
 add_file "$repo/rootfs/usr/share/juniper/logo.txt" juniper-branding/files/logo.txt 644
-for file in ridgeline.svg mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg session.desktop session.sh seat.conf greeter.conf gtk.css panel.xml wallpaper.desktop xsettings.xml; do
+for file in mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg; do
+    add_file "$repo/packages/base/juniper-wallpapers/files/$file" "juniper-wallpapers/files/$file" 644
+done
+for file in ridgeline.svg session.desktop session.sh seat.conf greeter.conf gtk.css panel.xml wallpaper.desktop xsettings.xml; do
     add_file "$repo/packages/base/juniper-desktop-xfce/files/$file" "juniper-desktop-xfce/files/$file" 644
 done
 add_file "$repo/rootfs/usr/share/juniper/logo.txt" juniper-desktop-xfce/files/logo.txt 644
@@ -48,10 +53,10 @@ add_file "$release/template" juniper-release/template 644
 add_file "$repo/rootfs/usr/share/juniper/version" juniper-release/files/version 644
 add_file "$repo/rootfs/usr/share/juniper/logo.txt" juniper-release/files/logo.txt 644
 # Stage canonical license texts and package-specific attribution for Juniper artwork.
-for pkg in juniper-release juniper-branding juniper-desktop-xfce; do
+for pkg in juniper-release juniper-branding juniper-desktop-xfce juniper-wallpapers; do
     add_file "$repo/LICENSES/CC-BY-4.0.txt" "$pkg/files/CC-BY-4.0.txt" 644
     add_file "$repo/packages/base/$pkg/files/ARTWORK-NOTICE" "$pkg/files/ARTWORK-NOTICE" 644
-    if [[ $pkg != juniper-release ]]; then
+    if [[ $pkg != juniper-release && $pkg != juniper-wallpapers ]]; then
         add_file "$repo/LICENSES/GPL-3.0-or-later.txt" "$pkg/files/GPL-3.0-or-later.txt" 644
     fi
 done

@@ -101,7 +101,8 @@ class VoidBuildTest(unittest.TestCase):
         self.assertEqual(self.git(self.tree, "rev-parse", "HEAD^"), self.first)
         self.assertEqual(self.git(self.tree, "branch", "--show-current"), "")
         self.assertEqual((self.tree / self.upstream_template).read_text(), "pinned upstream recipe\n")
-        for package in ("juniper-release", "juniper-branding", "juniper-desktop-xfce", "juniper-pfetch"):
+        for package in ("juniper-release", "juniper-branding", "juniper-desktop-xfce", "juniper-pfetch",
+                        "juniper-wallpapers"):
             with self.subTest(package=package):
                 relative = Path(package) / "template"
                 self.assertEqual((self.tree / "srcpkgs" / relative).read_bytes(),

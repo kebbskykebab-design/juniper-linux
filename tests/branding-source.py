@@ -4,6 +4,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,7 +14,8 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     share = root / "usr/share/juniper"
     grid = repo / "rootfs/usr/share/juniper/logo.txt"
-    for package in ("juniper-branding", "juniper-desktop-xfce"):
+    photos = root / "usr/share/backgrounds/juniper"
+    for package in ("juniper-wallpapers", "juniper-branding", "juniper-desktop-xfce"):
         recipe = repo / "packages/base" / package
         files = root / package
         shutil.copytree(recipe / "files", files)
@@ -22,6 +24,22 @@ with tempfile.TemporaryDirectory() as tmp:
             shutil.copy(src, files)
         subprocess.run(["bash", "-ec", 'source "$1"; do_install', "test", recipe / "template"],
                        env=dict(os.environ, FILESDIR=str(files), DESTDIR=tmp), check=True)
+        if package == "juniper-wallpapers":
+            allowed = {f"share/backgrounds/juniper/{name}.jpg" for name in
+                       ("juniper", "meadows", "mountain", "old-growth", "winter")}
+            allowed |= {"share/licenses/juniper-wallpapers/" + name for name in
+                        ("ARTWORK-NOTICE", "CC-BY-4.0.txt")}
+            contents = [p for p in (root / "usr").rglob("*") if p.is_file()]
+            assert {str(p.relative_to(root / "usr")) for p in contents} == allowed
+            assert all(p.stat().st_mode & 0o777 == 0o644 and not p.is_symlink() for p in contents)
+            assert not list((repo / "packages/base/juniper-desktop-xfce/files").glob("*.jpg"))
+            # A changed JPEG must fail before staging any payload, even with its old name.
+            with (files / "juniper.jpg").open("ab") as out:
+                out.write(b"changed")
+            empty = root / "negative"
+            result = subprocess.run(["bash", "-ec", 'source "$1"; do_install', "test", recipe / "template"],
+                                    env=dict(os.environ, FILESDIR=str(files), DESTDIR=str(empty)))
+            assert result.returncode and not empty.exists()
 
     def relocate(path):
         path.write_text(path.read_text().replace("/usr/share/", tmp + "/usr/share/"))
@@ -57,35 +75,43 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / ".screenfetchOR").touch()
     assert subprocess.check_output(command, env=env) == b"\n"
 
-    photos = root / "usr/share/backgrounds/juniper"
-    notice = (root / "usr/share/licenses/juniper-desktop-xfce/ARTWORK-NOTICE").read_text()
+    notice = (root / "usr/share/licenses/juniper-wallpapers/ARTWORK-NOTICE").read_text()
+    assert hashlib.sha256(notice.encode()).hexdigest() == "d76a14420cccde20a82cd9667ab1ecf7415d6f8242e8f4921bdf65bc43f776f2"
+    pins = dict(re.findall(r"^(\S+\.jpg) .+\nhttps://.+\nhttps://.+\n\d+x\d+ SHA256 ([a-f0-9]{64})$", notice, re.M))
+    assert set(pins) == {p.name for p in photos.glob("*.jpg")}
     assert len(list(photos.glob("*.jpg"))) == 5
     for photo in photos.glob("*.jpg"):
         data = photo.read_bytes()
         assert data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9")
-        assert hashlib.sha256(data).hexdigest() in notice and photo.name in notice
+        assert hashlib.sha256(data).hexdigest() == pins[photo.name]
 
     session = root / "usr/libexec/juniper-xfce"
     relocate(session)
     for name, body in {"startxfce4": ":", "dbus-update-activation-environment": ":",
                        "xrandr": "printf 'A connected\\nB connected\\nC disconnected\\n'",
-                       "xfconf-query": 'if [ "$3" = -l ]; then echo "$EXISTING"; else echo "$@"; fi'}.items():
+                       "xfconf-query": 'if [ "$3" = -l ]; then echo "$EXISTING"; exit "$QUERY"; else echo "$@"; fi'}.items():
         command = root / name
         command.write_text("#!/bin/sh\n" + body + "\n")
         command.chmod(0o755)
 
-    def run(existing=""):
+    def run(existing="", status="0"):
         env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], XDG_CONFIG_HOME=tmp,
-                   EXISTING=existing, DBUS_SESSION_BUS_ADDRESS="fixture")
+                   EXISTING=existing, QUERY=status, DBUS_SESSION_BUS_ADDRESS="fixture")
         return subprocess.check_output([session], env=env, text=True)
 
     fresh = run()
     assert fresh.count("/juniper.jpg") == fresh.count("image-style -n -t int -s 4") == 2
     assert "monitorC" not in fresh and "single-workspace-mode" in fresh
     assert not run("/backdrop/single-workspace-mode")
+    assert not run("/backdrop/screen0/monitorA/workspace0/last-image")
+    assert not run(status="1")
     (photos / "juniper.jpg").unlink()
     assert run().count("/ridgeline.svg") == 2
     xml = root / "xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
     xml.parent.mkdir(parents=True)
-    xml.touch()
+    xml.write_bytes(b"personal desktop settings")
+    assert not run()
+    assert xml.read_bytes() == b"personal desktop settings"
+    xml.unlink()
+    xml.symlink_to("missing-per-user-config")
     assert not run()

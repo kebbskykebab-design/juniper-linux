@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+pkgname=juniper-wallpapers
+version=0.1
+revision=1
+create_wrksrc=yes
+# The previous desktop revision owns these same paths. Upgrade it together.
+conflicts="juniper-desktop-xfce-0.1_3"
+short_desc="Five original CC BY photographs for Juniper Linux"
+maintainer="Juniper Linux"
+license="CC-BY-4.0"
+homepage="https://github.com/kebbskykebab-design/juniper-linux"
+
+do_install() {
+	local image notice="$DESTDIR/usr/share/licenses/$pkgname"
+	local backgrounds="$DESTDIR/usr/share/backgrounds/juniper"
+	# Pin attribution and verify the original bytes with its exact file list.
+	(
+		cd "$FILESDIR" || exit 1
+		printf '%s  ARTWORK-NOTICE\n' d76a14420cccde20a82cd9667ab1ecf7415d6f8242e8f4921bdf65bc43f776f2 |
+			sha256sum --strict --status -c - || exit 1
+		awk '$1 ~ /^[a-z-]+\.jpg$/ {name=$1} $2 == "SHA256" {print $3 "  " name}' ARTWORK-NOTICE |
+			sha256sum --strict --status -c -
+	) || return 1
+	for image in mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg; do
+		install -Dm644 "$FILESDIR/$image" "$backgrounds/$image" || return 1
+	done
+	install -Dm644 "$FILESDIR/ARTWORK-NOTICE" "$notice/ARTWORK-NOTICE" || return 1
+	install -Dm644 "$FILESDIR/CC-BY-4.0.txt" "$notice/CC-BY-4.0.txt"
+}

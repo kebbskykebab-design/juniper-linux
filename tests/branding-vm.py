@@ -153,7 +153,8 @@ for boot in (1, 2):
                     runuser -u juniper -- xfce4-terminal --disable-server --execute bash -ic '
                         printf "%s\n" "${PS1@P}" > .qa-prompt &&
                         fastfetch --pipe true --logo none > .qa-fastfetch &&
-                        juniper-fetch pfetch > .qa-pfetch
+                        juniper-fetch pfetch > .qa-pfetch &&
+                        pfetch > .qa-pfetch-native
                     ' &&
                     cat .qa-prompt .qa-fastfetch &&
                     grep -Fxq '[juniper@juniper ~]$ ' .qa-prompt &&
@@ -164,7 +165,11 @@ for boot in (1, 2):
                     sed -i -E $'s/\e\\[[0-9;?]*[[:alpha:]]//g' .qa-pfetch &&
                     cat .qa-pfetch &&
                     grep -Fq 'juniper@juniper' .qa-pfetch &&
-                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch""")
+                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch &&
+                    grep -Fq 'juniper@juniper' .qa-pfetch-native &&
+                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch-native &&
+                    head -n "$(wc -l < /usr/share/juniper/logo-small.txt)" .qa-pfetch-native |
+                        cmp - /usr/share/juniper/logo-small.txt""")
                 check(vm, xfconf + """
                     xfconf -c xfce4-desktop -p "$wallpaper" -s /usr/share/backgrounds/xfce/xfce-teal.svg &&
                     xfconf -c xsettings -p /Net/ThemeName -s Adwaita""")

@@ -99,16 +99,27 @@ for path, owner in {"/etc/os-release": "juniper-base-files", "/usr/lib/os-releas
                     "/usr/bin/juniper-migrate-hostname": "juniper-branding",
                     "/usr/share/juniper/default-hostname": "juniper-branding",
                     "/usr/share/juniper/hyfetch.json": "juniper-branding",
-                    "/usr/bin/juniper-pfetch": "juniper-pfetch", "/usr/libexec/juniper/pfetch": "juniper-pfetch",
+                    "/usr/bin/pfetch": "juniper-pfetch", "/usr/bin/juniper-pfetch": "juniper-pfetch",
+                    "/usr/libexec/juniper/pfetch": "juniper-pfetch",
+                    "/usr/share/man/man1/pfetch.1": "juniper-pfetch",
                     "/etc/runit/1": "runit-void", "/etc/hostname": "runit-void", "/etc/default/grub": "grub",
-                    "/usr/share/backgrounds/juniper/mountain.jpg": "juniper-desktop-xfce",
-                    "/usr/share/backgrounds/juniper/old-growth.jpg": "juniper-desktop-xfce",
-                    "/usr/share/backgrounds/juniper/winter.jpg": "juniper-desktop-xfce",
-                    "/usr/share/backgrounds/juniper/meadows.jpg": "juniper-desktop-xfce",
-                    "/usr/share/backgrounds/juniper/juniper.jpg": "juniper-desktop-xfce",
+                    "/usr/share/backgrounds/juniper/mountain.jpg": "juniper-wallpapers",
+                    "/usr/share/backgrounds/juniper/old-growth.jpg": "juniper-wallpapers",
+                    "/usr/share/backgrounds/juniper/winter.jpg": "juniper-wallpapers",
+                    "/usr/share/backgrounds/juniper/meadows.jpg": "juniper-wallpapers",
+                    "/usr/share/backgrounds/juniper/juniper.jpg": "juniper-wallpapers",
+                    "/usr/share/licenses/juniper-wallpapers/ARTWORK-NOTICE": "juniper-wallpapers",
+                    "/usr/share/licenses/juniper-wallpapers/CC-BY-4.0.txt": "juniper-wallpapers",
                     "/usr/share/backgrounds/juniper/ridgeline.svg": "juniper-desktop-xfce"}.items():
     assert owners[path] == [owner], (path, owners[path])
 assert "juniper-branding" not in owners.get("/etc/motd", [])
+wallpapers = archives["juniper-wallpapers"]
+props = dictionary(wallpapers, "props")
+assert props["architecture"] == "noarch" and props["license"] == "CC-BY-4.0" and not props.get("run_depends")
+assert len(payload(wallpapers)) == 7
+assert "pfetch>=0" in dictionary(archives["juniper-pfetch"], "props")["conflicts"]
+for jpg in (project / "packages/base/juniper-wallpapers/files").glob("*.jpg"):
+    assert member(wallpapers, f"usr/share/backgrounds/juniper/{jpg.name}") == jpg.read_bytes()
 
 full = member(archives["juniper-release"], "usr/share/juniper/logo.txt")
 expected = subprocess.check_output(["awk", "-f",
@@ -121,7 +132,7 @@ for name, paths in {
     "juniper-branding": {"usr/bin/juniper-fetch": 0o755, "usr/share/juniper/logo-small.txt": 0o644,
                          "usr/bin/juniper-motd": 0o755, "etc/profile.d/juniper-motd.sh": 0o644,
                          "usr/bin/juniper-migrate-hostname": 0o755, "usr/share/juniper/default-hostname": 0o644},
-    "juniper-pfetch": {"usr/bin/juniper-pfetch": 0o755, "usr/libexec/juniper/pfetch": 0o755},
+    "juniper-pfetch": {"usr/bin/juniper-pfetch": 0o755, "usr/bin/pfetch": 0o755},
 }.items():
     attrs = attributes(archives[name])
     for path, mode in paths.items():
@@ -137,8 +148,13 @@ with tempfile.TemporaryDirectory() as tmp:
     root.mkdir()
     roots = (project / "bootstrap/roots").read_text().split()
     for extra in ([], ["juniper-desktop-xfce"]):
-        subprocess.run(["xbps-install", "-r", root, "-i", "-R", repo, "-n", "juniper-base-files",
-                        "juniper-release", *roots, *extra], stdout=subprocess.DEVNULL, check=True)
+        plan = subprocess.check_output(["xbps-install", "-r", root, "-i", "-R", repo, "-n",
+                                        "juniper-base-files", "juniper-release", *roots, *extra], text=True)
+        packages = {line.split()[0].rsplit("-", 1)[0] for line in plan.splitlines()}
+        assert {"juniper-wallpapers", "juniper-pfetch"} <= packages
+        assert ("juniper-desktop-xfce" in packages) == bool(extra)
+        if not extra:
+            assert not {"xfce4", "xfdesktop", "lightdm", "xorg-server"} & packages
     env = {**os.environ, "XBPS_TARGET_ARCH": "x86_64"}
     subprocess.run(["xbps-install", "-r", root, "-i", "-R", repo, "-y", "juniper-pfetch"],
                    stdout=subprocess.DEVNULL, check=True, env=env)
@@ -148,6 +164,8 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["xbps-remove", "-r", root, "-y", "juniper-pfetch", "juniper-branding"],
                    stdout=subprocess.DEVNULL, check=True, env=env)
     assert not (root / "usr/bin/juniper-pfetch").exists()
+    assert not (root / "usr/bin/pfetch").exists()
+    assert not (root / "usr/libexec/juniper/pfetch").is_symlink()
     assert not (root / "usr/share/juniper/logo-small.txt").exists()
     assert (root / "usr/share/juniper/logo.txt").read_bytes() == full
     assert personal.read_text() == '{"logo": {"type": "none"}}\n'

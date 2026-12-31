@@ -15,6 +15,26 @@ share=/usr/share/juniper
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
+check_owner() {
+	owner=$(xbps-query -i -o "$1") || return 1
+	test "$(printf '%s\n' "$owner" | wc -l)" -eq 1 &&
+		test "${owner%%:*}" = "$(xbps-query -p pkgver "$2")"
+}
+test "$(command -v pfetch)" = /usr/bin/pfetch
+check_owner /usr/bin/pfetch juniper-pfetch
+test "$(xbps-query -p architecture juniper-wallpapers)" = noarch
+(
+	cd /usr/share/backgrounds/juniper
+	notice=/usr/share/licenses/juniper-wallpapers/ARTWORK-NOTICE
+	printf '%s  %s\n' d76a14420cccde20a82cd9667ab1ecf7415d6f8242e8f4921bdf65bc43f776f2 "$notice" |
+		sha256sum --strict --status -c -
+	awk '$1 ~ /^[a-z-]+\.jpg$/ {name=$1} $2 == "SHA256" {print $3 "  " name}' "$notice" |
+		sha256sum --strict --status -c -
+	for image in mountain.jpg old-growth.jpg winter.jpg meadows.jpg juniper.jpg; do
+		check_owner "$PWD/$image" juniper-wallpapers
+	done
+)
+
 check_fetch() {
 	name=$1
 	logo=$2
@@ -67,7 +87,12 @@ check_fetch() {
 check_fetch fastfetch "$share/logo.txt" fastfetch
 check_fetch juniper-fetch "$share/logo-small.txt" juniper-fetch
 check_fetch juniper-pfetch "$share/logo-small.txt" juniper-pfetch
-check_fetch pfetch "$share/logo-small.txt" juniper-fetch pfetch
+check_fetch pfetch "$share/logo-small.txt" pfetch
+check_fetch helper-pfetch "$share/logo-small.txt" juniper-fetch pfetch
+printf 'personal art\n' > "$work/personal"
+env -i PATH="$PATH" HOME="$work/pfetch" PF_CUSTOM_ASCII="$work/personal" PF_INFO=ascii PF_COLOR=0 \
+	pfetch > "$work/override"
+grep -Fq 'personal art' "$work/override"
 
 if "$optional"; then
 	for tool in neofetch neowofetch screenfetch hyfetch; do

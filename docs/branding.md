@@ -48,8 +48,8 @@ reader is installed by the artwork package.
 | Reader and upstream | Source and license | Role and integration |
 |---|---|---|
 | [Fastfetch](https://github.com/fastfetch-cli/fastfetch/blob/2.71.0/doc/json_schema.json) | Void 2.56.0_1, Juniper binary 2.71.0_1, MIT | System. Native file palette and XDG config. Use --logo none to hide it. |
-| [Pfetch](https://github.com/dylanaraps/pfetch/blob/0.6.0/pfetch) | Void 0.6.0_2, MIT | System. No PF_CUSTOM_ASCII. Needs a native case or patch. Leave /usr/bin/pfetch alone. |
-| [Juniper Pfetch](https://github.com/Un1q32/pfetch/blob/edb1a9aed4ca3eda5364f29a21ab231507b40346/pfetch) | Separate package 1.11.0, MIT upstream | System. Use juniper-pfetch or juniper-fetch pfetch. The reader measures only basic SGR 3x colors correctly and renders in bold. PF_CUSTOM_ASCII selects personal art. |
+| [Pfetch](https://github.com/dylanaraps/pfetch/blob/0.6.0/pfetch) | Void 0.6.0_2, MIT | A separate stock owner conflicts with the Juniper package. Resolve this choice before upgrade. |
+| [Juniper Pfetch](https://github.com/Un1q32/pfetch/blob/edb1a9aed4ca3eda5364f29a21ab231507b40346/pfetch) | 1.11.0_4, MIT reader and patch, GPL wrapper | Run `pfetch` directly. The reader measures basic SGR 3x colors and renders in bold. The two existing Juniper commands remain available. |
 | [ufetch](https://gitlab.com/jschx/ufetch/-/blob/v0.4/ufetch-void) | Void 0.4_1, MIT | System. Void installs ufetch-void with fixed name and art. Needs a separate Juniper script. |
 | [cpufetch](https://github.com/Dr-Noob/cpufetch) | Void 1.06_1, GPL-2.0-or-later | Keep CPU vendor art. |
 | [onefetch](https://onefetch.dev) | Void 2.25.0_1, MIT | Keep repository language art. |
@@ -68,12 +68,66 @@ reader is installed by the artwork package.
 Fetchmail and libfetch handle mail and transfers. They have no distribution
 artwork. This survey cannot guarantee coverage of future programs or forks.
 
-## Xfce photographs
+## Shared photographs
 
-Only the Xfce package carries the five original JPEGs (22,287,082 bytes
-combined). Keep the original compression without recompression or cropping.
-The package ARTWORK-NOTICE pins dimensions, SHA256, authors and download URLs.
+The CLI and Xfce roots already include `juniper-branding`. Revision 0.1_7
+pulls in `juniper-wallpapers-0.1_1` for fresh installations and upgrades.
+This data-only package owns the five original JPEGs (22,287,082 bytes
+combined) in `/usr/share/backgrounds/juniper`. It also owns
+`/usr/share/licenses/juniper-wallpapers/{ARTWORK-NOTICE,CC-BY-4.0.txt}`.
+The [notice](../packages/base/juniper-wallpapers/files/ARTWORK-NOTICE)
+pins dimensions, SHA-256, artists and source links. Keep the original bytes.
+No viewer, Xfce component, service or session hook is added to the CLI.
+
+Upgrade `juniper-desktop-xfce` to 0.1_4 in the same transaction. The new
+wallpaper package conflicts with desktop 0.1_3, which owns the same paths.
+Do not force file replacement or remove the desktop to work around a partial
+upgrade. Use a fresh package staging tree and preserve earlier builds.
+The [existing data builder](../packages/juniper-release/build) produces
+the noarch archive. The pinned [Void manual](https://github.com/void-linux/void-packages/blob/1183ba140660ff38f736eddb31bc530c684f30fd/Manual.md)
+documents the removal of the noarch template architecture. Staging the
+same recipe via xbps-src alone does not demonstrate a noarch result.
+
 The new-session default is the 1448 × 1086 juniper fruit photo, scaled to fit.
 Widescreen monitors can show side margins and scaling cannot add detail.
 The four larger alternatives exceed 3840 × 2160. Ridgeline remains the
-greeter background and missing-file fallback. Existing desktop settings win.
+greeter background and missing-file fallback. Existing desktop settings win,
+including solid colors and per-monitor layouts. A failed settings query
+or a missing display leaves the user's settings alone.
+
+## Native Pfetch and verification
+
+The [patch](../packages/base/juniper-pfetch/patches/juniper-default.patch)
+selects the installed compact color grid for argument-free `pfetch` on
+Juniper. The recipe checks the patched reader digest and upstream MIT
+notice before installation. It owns `/usr/bin/pfetch` and keeps the old
+libexec path as a relative link. It declares an XBPS conflict with stock
+`pfetch` and never requests its removal. No alias or user startup edit
+is involved. Any explicit PF_CUSTOM_ASCII, PF_ASCII or PF_SOURCE selects
+upstream behavior, including an empty setting. PF_INFO, PF_OS, PF_SEP and
+the color controls remain available. The default uses plain text on pipes,
+dumb terminals, NO_COLOR or PF_COLOR=0.
+
+Run the following checks offline in an unprivileged scratch environment.
+The last command needs the trusted XBPS tools, bsdtar, patch and the pinned
+Pfetch archive in the specified source cache. It uses no existing system
+root, keys or repositories.
+
+```sh
+python3 -IB tests/branding-source.py
+python3 -IB tests/test_pfetch_data_build_public.py
+python3 -IB tests/sync-packages.py
+python3 -IB tests/branding-native.py "$SOURCE_CACHE"
+```
+
+The native test builds the data packages locally, fills unrelated
+dependencies and prior versions with synthetic packages, and checks four
+temporary roots. It uses a separate copy of the reader with redirected
+system paths to exercise a PTY, a pipe, fresh HOME and user overrides.
+For full acceptance, run `tests/branding-packages.py` with the complete
+cache and signed snapshot. On newly installed and upgraded CLI and Xfce
+guests, run `tests/fetch-output.sh`, verify the unmodified reader in real
+terminals and inspect the package owners. Run `tests/branding-vm.py` on
+a disposable graphical image. Confirm crop-free initial selection on each
+display, change the background and recheck after reboot and signed upgrade.
+No fixture establishes image, session or release acceptance.

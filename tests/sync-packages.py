@@ -72,6 +72,11 @@ class SyncPackagesTest(unittest.TestCase):
             "juniper-branding/files/hyfetch.json": 0o644,
             "juniper-pfetch/files/juniper-pfetch": 0o755,
             "juniper-pfetch/files/GPL-3.0-or-later.txt": 0o644,
+            "juniper-pfetch/files/UPSTREAM-LICENSE": 0o644,
+            "juniper-pfetch/patches/juniper-default.patch": 0o644,
+            "juniper-wallpapers/template": 0o644,
+            "juniper-wallpapers/files/ARTWORK-NOTICE": 0o644,
+            "juniper-wallpapers/files/CC-BY-4.0.txt": 0o644,
             "juniper-branding/files/CC-BY-4.0.txt": 0o644,
             "juniper-desktop-xfce/files/ARTWORK-NOTICE": 0o644,
             "juniper-release/files/CC-BY-4.0.txt": 0o644,
@@ -82,7 +87,7 @@ class SyncPackagesTest(unittest.TestCase):
         }
         for package, assets in {
             "juniper-branding": ("logo-v1.tsv", "render.awk", "screenfetch-logo.sh"),
-            "juniper-desktop-xfce": ("juniper.jpg", "meadows.jpg", "mountain.jpg", "old-growth.jpg", "winter.jpg"),
+            "juniper-wallpapers": ("juniper.jpg", "meadows.jpg", "mountain.jpg", "old-growth.jpg", "winter.jpg"),
         }.items():
             for asset in assets:
                 name = f"{package}/files/{asset}"
@@ -91,6 +96,9 @@ class SyncPackagesTest(unittest.TestCase):
                                  (self.root / "packages/base" / name).read_bytes())
         for name, mode in expected.items():
             self.assertEqual(stat.S_IMODE((self.srcpkgs / name).stat().st_mode), mode, name)
+        self.assertFalse(list((self.srcpkgs / "juniper-desktop-xfce/files").glob("*.jpg")))
+        self.assertEqual((self.srcpkgs / "juniper-pfetch/patches/juniper-default.patch").read_bytes(),
+                         (self.root / "packages/base/juniper-pfetch/patches/juniper-default.patch").read_bytes())
         self.assertEqual((self.srcpkgs / "juniper-release/files/logo.txt").read_bytes(),
                          (self.srcpkgs / "juniper-desktop-xfce/files/logo.txt").read_bytes())
         self.assertEqual(self.sync().stdout, "")
