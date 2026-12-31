@@ -47,7 +47,7 @@ The public source checks require Git, Bash and Python 3.11 or later. Use a
 disposable Linux checkout:
 
 ```sh
-git clone https://github.com/kebbskykebab-design/juniper-linux.git
+git clone https://github.com/pepamdev/juniper-linux.git
 cd juniper-linux
 python3 -IB tests/test_installer_menu_public.py
 ```

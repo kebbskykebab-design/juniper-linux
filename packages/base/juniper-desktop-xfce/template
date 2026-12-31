@@ -8,7 +8,7 @@ depends="juniper-branding>=0.1_7 xfce4>=4.20 lightdm>=0 lightdm-gtk-greeter>=0 x
 short_desc="Juniper Linux Xfce session, panel, greeter and artwork"
 maintainer="Juniper Linux"
 license="GPL-3.0-or-later AND CC-BY-4.0"
-homepage="https://github.com/kebbskykebab-design/juniper-linux"
+homepage="https://github.com/pepamdev/juniper-linux"
 do_install() {
 	local share="$DESTDIR/usr/share" xdg="$DESTDIR/usr/share/juniper/xdg"
 	install -Dm644 "$FILESDIR/ridgeline.svg" "$share/backgrounds/juniper/ridgeline.svg"
