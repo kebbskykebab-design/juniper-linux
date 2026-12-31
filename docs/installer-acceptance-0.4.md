@@ -8,6 +8,16 @@ The installer is under development. Do not treat this source-only snapshot as in
 
 Before a release, validate the exact candidate source and matching optical/USB media in disposable UEFI virtual machines. Check both intended installation profiles, reboot without the media, and verify identity, login, package state, networking and user settings. Check the installed bootloader and kernel/module compatibility.
 
+## Virtual machine requirements
+
+Run every new VM test with QEMU and KVM required. Configure the launcher with
+`-accel kvm` or the equivalent KVM-only machine configuration. Confirm KVM is
+active in the running VM through QMP and record that evidence with the candidate
+commit, media digests, and QEMU and OVMF versions. Use disposable target disks
+and fresh writable firmware variables. If KVM is unavailable or cannot be
+verified, mark the case blocked. Keep earlier results scoped to the artifacts
+and environment originally tested.
+
 ## Acceptance matrix
 
 For each candidate, record all combinations independently. A pass on one route
