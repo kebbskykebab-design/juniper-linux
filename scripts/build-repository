@@ -32,6 +32,7 @@ for snapshot_number in 1 2; do
     mkdir "$work" "$snapshot"
     (cd "$work" && "$project/packages/juniper-release/build" "$revision")
     if [[ "$snapshot_number" == 1 ]]; then
+        (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-wallpapers)
         (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-branding)
         (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-desktop-xfce)
         (cd "$work" && "$project/packages/juniper-release/build" "$revision" juniper-pfetch "$cache/sources")

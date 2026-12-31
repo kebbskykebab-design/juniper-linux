@@ -10,7 +10,7 @@ END {
 		line = ""
 		for (x = 1; x <= length(row); x += 2) {
 			pixels = substr(row, x, 2)
-			line = line (pixels ~ /#/ ? "#" : " ")
+			line = line (pixels ~ /o/ ? "o" : pixels ~ /#/ ? "#" : " ")
 		}
 		sub(/ +$/, "", line)
 		print line

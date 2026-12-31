@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 pkgname=juniper-pfetch
 version=1.11.0
-revision=2
+revision=4
 wrksrc="pfetch-edb1a9aed4ca3eda5364f29a21ab231507b40346"
-depends="juniper-branding>=0.1_5"
+depends="juniper-branding>=0.1_7"
+conflicts="pfetch>=0"
+patch_args="-Np1 --fuzz=0"
+_patched_sha256=58e2b0905e3e24168673ca94a423219d5fea7e74f787332baf0566d646812c03
 short_desc="Pfetch system information with the compact Juniper logo"
 maintainer="Juniper Linux"
 license="MIT AND GPL-3.0-or-later"
@@ -13,9 +16,15 @@ distfiles="https://codeload.github.com/Un1q32/pfetch/tar.gz/edb1a9aed4ca3eda5364
 checksum=9d99d75995efa95e08d970895f4abddc91da86f0aa57535ad9316a3b7e3b58ca
 
 do_install() {
+	# Both packaging paths enter the extracted and patched source directory.
+	printf '%s  pfetch\n' "$_patched_sha256" | sha256sum --strict --status -c - || return 1
+	cmp -s LICENSE "$FILESDIR/UPSTREAM-LICENSE" || return 1
 	install -Dm755 "$FILESDIR/juniper-pfetch" "$DESTDIR/usr/bin/juniper-pfetch"
-	install -Dm755 "$wrksrc/pfetch" "$DESTDIR/usr/libexec/juniper/pfetch"
-	install -Dm644 "$wrksrc/pfetch.1" "$DESTDIR/usr/share/man/man1/juniper-pfetch.1"
-	install -Dm644 "$wrksrc/LICENSE" "$DESTDIR/usr/share/licenses/juniper-pfetch/LICENSE"
+	install -Dm755 pfetch "$DESTDIR/usr/bin/pfetch"
+	mkdir -p "$DESTDIR/usr/libexec/juniper"
+	ln -s ../../bin/pfetch "$DESTDIR/usr/libexec/juniper/pfetch"
+	install -Dm644 pfetch.1 "$DESTDIR/usr/share/man/man1/pfetch.1"
+	ln -s pfetch.1 "$DESTDIR/usr/share/man/man1/juniper-pfetch.1"
+	install -Dm644 LICENSE "$DESTDIR/usr/share/licenses/juniper-pfetch/LICENSE"
 	install -Dm644 "$FILESDIR/GPL-3.0-or-later.txt" "$DESTDIR/usr/share/licenses/juniper-pfetch/GPL-3.0-or-later.txt"
 }

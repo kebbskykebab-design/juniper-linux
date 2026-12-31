@@ -1,0 +1,47 @@
+SPDX-License-Identifier: MIT
+Apply to Un1q32/pfetch edb1a9aed4ca3eda5364f29a21ab231507b40346.
+Retain the upstream MIT notice in LICENSE.
+
+--- a/pfetch
++++ b/pfetch
+@@ -9,4 +9,8 @@
+
+ esc() {
++    if [ "$juniper_plain" = yes ]; then
++        e=
++        return
++    fi
+     case $1 in
+         CUU) e="${esc_c}[${2}A" ;; # cursor up
+@@ -268,5 +272,5 @@
+             # by shipping unmodified identification files and packages
+             # from their respective upstreams.
+-            if has lsb_release && distro=$(lsb_release -sd); then
++            if [ "$juniper_native" != yes ] && has lsb_release && distro=$(lsb_release -sd); then
+                 :
+
+@@ -2585,4 +2589,24 @@
+     fi
+
++    # Select the installed grid only for a plain invocation on Juniper.
++    juniper_native=no
++    juniper_plain=no
++    if [ "$#" -eq 0 ] &&
++       [ -z "${PF_CUSTOM_ASCII+x}${PF_ASCII+x}${PF_SOURCE+x}" ] &&
++       grep -Eq '^ID=(juniper|"juniper")$' /etc/os-release; then
++        juniper_native=yes
++        unset USER HOSTNAME
++        PF_INFO=${PF_INFO-'ascii title os kernel uptime shell de wm cpus memory'}
++        PF_SEP=${PF_SEP-': '}
++        PF_CUSTOM_ASCII=/usr/share/juniper/logo-small.txt
++        if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] &&
++           [ -z "${NO_COLOR+x}" ] && [ "${PF_COLOR:-1}" = 1 ]; then
++            PF_CUSTOM_ASCII=/usr/share/juniper/logo-pfetch.txt
++        else
++            juniper_plain=yes
++            PF_COLOR=0
++        fi
++    fi
++
+     # Hide 'stdout' and selectively print to it using '>&6'.
+     # This gives full control over what it displayed on the screen.

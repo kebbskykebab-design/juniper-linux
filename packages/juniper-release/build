@@ -3,8 +3,9 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 package=${2:-juniper-release}
-case "$package" in juniper-release|juniper-branding|juniper-desktop-xfce|juniper-pfetch) ;; *) exit 2 ;; esac
+case "$package" in juniper-release|juniper-branding|juniper-desktop-xfce|juniper-pfetch|juniper-wallpapers) ;; *) exit 2 ;; esac
 recipe="$repo/packages/base/$package"
+unset depends conflicts conf_files
 . "$recipe/template"
 if [[ $package == juniper-release ]]; then
     [[ $(cat "$repo/rootfs/usr/share/juniper/version") == "$version" ]] ||
@@ -17,28 +18,37 @@ mkdir "$FILESDIR" "$DESTDIR"
 if [[ -d $recipe/files ]]; then cp -R "$recipe/files/." "$FILESDIR/"; fi
 # The data-only builder must stage the same canonical notices as xbps-src.
 case "$package" in
-    juniper-release|juniper-branding|juniper-desktop-xfce)
+    juniper-release|juniper-branding|juniper-desktop-xfce|juniper-wallpapers)
         ln -s "$repo/LICENSES/CC-BY-4.0.txt" "$FILESDIR/CC-BY-4.0.txt"
-        if [[ $package != juniper-release ]]; then
+        if [[ $package != juniper-release && $package != juniper-wallpapers ]]; then
             ln -s "$repo/LICENSES/GPL-3.0-or-later.txt" "$FILESDIR/GPL-3.0-or-later.txt"
         fi
         ;;
     juniper-pfetch)
+        ln -s "$recipe/UPSTREAM-LICENSE" "$FILESDIR/UPSTREAM-LICENSE"
         ln -s "$repo/LICENSES/GPL-3.0-or-later.txt" "$FILESDIR/GPL-3.0-or-later.txt"
         ;;
 esac
 if [[ $package == juniper-release ]]; then ln -s "$repo/rootfs/usr/share/juniper/version" "$FILESDIR/version"; fi
 if [[ $package == juniper-branding ]]; then ln -s "$repo/rootfs/etc/hostname" "$FILESDIR/hostname"; fi
-ln -s "$repo/rootfs/usr/share/juniper/logo.txt" "$FILESDIR/logo.txt"
+if [[ $package != juniper-wallpapers ]]; then
+    ln -s "$repo/rootfs/usr/share/juniper/logo.txt" "$FILESDIR/logo.txt"
+fi
 if [[ $package == juniper-pfetch ]]; then
     archive=$(realpath -e "${3:?Supply the source cache}/${distfiles##*>}")
     printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict --status
     bsdtar xf "$archive"
-    wrksrc="$PWD/$wrksrc"
-    (cd "$wrksrc" && do_install)
+    (
+        cd "$wrksrc"
+        patch --batch -Np1 --fuzz=0 < "$recipe/patches/juniper-default.patch"
+        do_install
+    )
 else
     do_install
 fi
 find "$DESTDIR" -exec touch -h -d "@${SOURCE_DATE_EPOCH:?}" {} +
-xbps-create -A noarch -n "${pkgname}-${version}_${revision}" -m "$maintainer" \
+depends=${depends:-}
+options=()
+if [[ -n ${conflicts:-} ]]; then options+=(-C "$conflicts"); fi
+xbps-create -A noarch -n "${pkgname}-${version}_${revision}" -m "$maintainer" "${options[@]}" \
     -l "$license" -H "$homepage" -F "${conf_files:-}" -D "${depends//$'\n'/ }" -s "$short_desc" "$DESTDIR"

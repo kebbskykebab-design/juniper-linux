@@ -19,6 +19,9 @@ parser.add_argument("repository", type=Path)
 parser.add_argument("output", type=Path)
 args = parser.parse_args()
 project = Path(__file__).resolve().parents[1]
+release_revision = int(next(line.split("=", 1)[1] for line in
+    (project / "packages/base/juniper-release/template").read_text().splitlines()
+    if line.startswith("revision=")))
 version = (project / "rootfs/usr/share/juniper/version").read_text().strip()
 out = args.output.resolve()
 out.mkdir(mode=0o700)
@@ -140,7 +143,7 @@ for boot in (1, 2):
                 """
             if boot == 1:
                 check(vm, xfconf + """
-                    xfconf -c xfce4-desktop -p "$wallpaper" | grep -Fx /usr/share/backgrounds/juniper/ridgeline.svg &&
+                    xfconf -c xfce4-desktop -p "$wallpaper" | grep -Fx /usr/share/backgrounds/juniper/juniper.jpg &&
                     xfconf -c xsettings -p /Net/ThemeName | grep -Fx Juniper &&
                     xfconf -c xfce4-panel -p /plugins/plugin-1/button-title | grep -Fx Juniper""")
                 time.sleep(5)
@@ -150,7 +153,8 @@ for boot in (1, 2):
                     runuser -u juniper -- xfce4-terminal --disable-server --execute bash -ic '
                         printf "%s\n" "${PS1@P}" > .qa-prompt &&
                         fastfetch --pipe true --logo none > .qa-fastfetch &&
-                        juniper-fetch pfetch > .qa-pfetch
+                        juniper-fetch pfetch > .qa-pfetch &&
+                        pfetch > .qa-pfetch-native
                     ' &&
                     cat .qa-prompt .qa-fastfetch &&
                     grep -Fxq '[juniper@juniper ~]$ ' .qa-prompt &&
@@ -161,7 +165,11 @@ for boot in (1, 2):
                     sed -i -E $'s/\e\\[[0-9;?]*[[:alpha:]]//g' .qa-pfetch &&
                     cat .qa-pfetch &&
                     grep -Fq 'juniper@juniper' .qa-pfetch &&
-                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch""")
+                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch &&
+                    grep -Fq 'juniper@juniper' .qa-pfetch-native &&
+                    grep -Fq "os: $PRETTY_NAME" .qa-pfetch-native &&
+                    head -n "$(wc -l < /usr/share/juniper/logo-small.txt)" .qa-pfetch-native |
+                        cmp - /usr/share/juniper/logo-small.txt""")
                 check(vm, xfconf + """
                     xfconf -c xfce4-desktop -p "$wallpaper" -s /usr/share/backgrounds/xfce/xfce-teal.svg &&
                     xfconf -c xsettings -p /Net/ThemeName -s Adwaita""")
@@ -189,7 +197,7 @@ for boot in (1, 2):
                 check(vm, f"""test "$(hostname)" = juniper && grep -Fxq juniper /etc/hostname &&
                              test "$(stat -c %a /etc/hostname)" = 640 &&
                              test "${{PS1@P}}" = '[root@juniper ~]# ' &&
-                             test "$(xbps-query -p pkgver juniper-release)" = juniper-release-{version}_1""")
+                             test "$(xbps-query -p pkgver juniper-release)" = juniper-release-{version}_{release_revision}""")
         elif boot == 1:
             check(vm, """mount -o ro /dev/sr0 /mnt && cp -p /etc/runit/1 /root/stock-stage1 &&
                          echo '# local stage 1' >> /etc/runit/1 && sha256sum /etc/runit/1 > /root/stage1.sha &&
@@ -216,7 +224,7 @@ for boot in (1, 2):
         else:
             check(vm, f"""sha256sum -c /root/before && test "$(hostname)" = cedar &&
                          test "${{PS1@P}}" = '[root@cedar ~]# ' &&
-                         test "$(xbps-query -p pkgver juniper-release)" = juniper-release-{version}_1""")
+                         test "$(xbps-query -p pkgver juniper-release)" = juniper-release-{version}_{release_revision}""")
             vm.sendline("su --login localqa")
             vm.expect_exact("local-prompt> ")
             check(vm, 'test "$(id -un)@$(hostname)" = localqa@cedar')

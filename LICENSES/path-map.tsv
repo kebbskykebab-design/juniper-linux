@@ -91,8 +91,10 @@ packages/base/juniper-branding/files/hyfetch.json	GPL-3.0-or-later	Juniper Linux
 packages/base/juniper-branding/files/juniper-fetch	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/juniper-migrate-hostname	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/juniper-motd	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/logo-v1.tsv	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/motd.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/prompt.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-branding/files/render.awk	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/screenfetch-logo.sh	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/files/small-logo.awk	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-branding/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
@@ -162,6 +164,7 @@ packages/base/juniper-parole-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux or
 packages/base/juniper-parole-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-pfetch/UPSTREAM-LICENSE	MIT	Pfetch upstream MIT; see LICENSING.md
 packages/base/juniper-pfetch/files/juniper-pfetch	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-pfetch/patches/juniper-default.patch	MIT	Native Pfetch adaptation and upstream context, see juniper-pfetch/UPSTREAM-LICENSE
 packages/base/juniper-pfetch/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-python3-qa/Juniper-changes	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
 packages/base/juniper-python3-qa/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
@@ -172,6 +175,13 @@ packages/base/juniper-python3-qa/sources.sha256	GPL-3.0-or-later	Juniper Linux o
 packages/base/juniper-python3-qa/toolchain.sha256	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/base/juniper-release/files/ARTWORK-NOTICE	CC-BY-4.0	Juniper Linux original documentation or identified artwork, see LICENSING.md
 packages/base/juniper-release/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+packages/base/juniper-wallpapers/files/ARTWORK-NOTICE	CC-BY-4.0	Original photographers, titles, license and source links are listed in this notice
+packages/base/juniper-wallpapers/files/juniper.jpg	CC-BY-4.0	Steffen Bauer Saatpilot.de (https://saatpilot.de), see juniper-wallpapers ARTWORK-NOTICE
+packages/base/juniper-wallpapers/files/meadows.jpg	CC-BY-4.0	Dreamy Pixel, see juniper-wallpapers ARTWORK-NOTICE
+packages/base/juniper-wallpapers/files/mountain.jpg	CC-BY-4.0	Dreamy Pixel, see juniper-wallpapers ARTWORK-NOTICE
+packages/base/juniper-wallpapers/files/old-growth.jpg	CC-BY-4.0	Treefender K, see juniper-wallpapers ARTWORK-NOTICE
+packages/base/juniper-wallpapers/files/winter.jpg	CC-BY-4.0	Dreamy Pixel, see juniper-wallpapers ARTWORK-NOTICE
+packages/base/juniper-wallpapers/template	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 packages/juniper-release/build	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 rootfs/etc/hostname	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 rootfs/etc/os-release	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
@@ -199,7 +209,9 @@ scripts/test-installer-ci	GPL-3.0-or-later	Juniper Linux original software/confi
 scripts/test-installer-usb-ci	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/base-files.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/boot.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/branding-native.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/branding-packages.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
+tests/branding-source.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/branding-vm.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/candidate-inputs.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant
 tests/candidate-lock.py	GPL-3.0-or-later	Juniper Linux original software/configuration scope; upstream rights and factual metadata excluded from new grant

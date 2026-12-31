@@ -1,8 +1,8 @@
 pkgname=juniper-desktop-xfce
 version=0.1
-revision=2
+revision=4
 create_wrksrc=yes
-depends="juniper-branding>=0.1_5 xfce4>=4.20 lightdm>=0 lightdm-gtk-greeter>=0 xorg-server>=0
+depends="juniper-branding>=0.1_7 xfce4>=4.20 lightdm>=0 lightdm-gtk-greeter>=0 xorg-server>=0
  xf86-input-libinput>=0 mesa-dri>=0 dbus>=0 elogind>=0 adwaita-icon-theme>=0 xauth>=0
  xrandr>=0 xrdb>=0 librsvg>=0 dejavu-fonts-ttf>=0"
 short_desc="Juniper Linux Xfce session, panel, greeter and artwork"
@@ -24,8 +24,8 @@ do_install() {
 	local icon="$share/icons/hicolor/scalable/apps/juniper.svg"
 	mkdir -p "${icon%/*}"
 	awk 'BEGIN {print "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 16\"><g fill=\"#8ed7ac\">"}
-	     {for (x=1; x<=length; x++) if (substr($0,x,1) == "#")
-	        printf "<rect x=\"%d\" y=\"%d\" width=\"1\" height=\"1\"/>\n", x-1,NR+1}
+	     {for (x=1; x<=length; x++) if (substr($0,x,1) ~ /[#o]/)
+	        printf "<rect x=\"%d\" y=\"%d\" width=\"1\" height=\"1\"%s/>\n", x-1,NR+1,(substr($0,x,1)=="o" ? " fill=\"#4185ee\"" : "")}
 	     END {print "</g></svg>"}' "$FILESDIR/logo.txt" > "$icon"
 	install -Dm644 "$FILESDIR/CC-BY-4.0.txt" "$DESTDIR/usr/share/licenses/$pkgname/CC-BY-4.0.txt"
 	install -Dm644 "$FILESDIR/ARTWORK-NOTICE" "$DESTDIR/usr/share/licenses/$pkgname/ARTWORK-NOTICE"

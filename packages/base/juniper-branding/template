@@ -1,9 +1,9 @@
 # Terminal defaults for a Juniper system. Fetch utilities remain independently usable.
 pkgname=juniper-branding
 version=0.1
-revision=5
+revision=7
 create_wrksrc=yes
-depends="juniper-release>=0.4_2"
+depends="juniper-release>=0.4_3 juniper-wallpapers>=0.1_1"
 short_desc="Juniper terminal branding and login defaults"
 maintainer="Juniper Linux"
 license="GPL-3.0-or-later AND CC-BY-4.0"
@@ -21,6 +21,14 @@ do_install() {
 	install -Dm644 "$FILESDIR/screenfetch-logo.sh" "$share/screenfetch-logo.sh"
 	install -m644 /dev/null "$share/logo-small.txt"
 	awk -f "$FILESDIR/small-logo.awk" "$FILESDIR/logo.txt" > "$share/logo-small.txt" || return
+	local format source
+	for format in fastfetch fastfetch-small neo pfetch; do
+		source="$share/logo-small.txt"
+		[ "$format" != fastfetch ] || source="$FILESDIR/logo.txt"
+		awk -v format="$format" -f "$FILESDIR/render.awk" "$source" > "$share/logo-$format.txt" || return 1
+		chmod 644 "$share/logo-$format.txt"
+	done
+	install -Dm644 "$FILESDIR/logo-v1.tsv" "$share/logo-v1.tsv"
 	install -Dm644 "$FILESDIR/prompt.sh" "$DESTDIR/etc/profile.d/juniper-prompt.sh"
 	mkdir -p "$DESTDIR/etc/bash/bashrc.d"
 	ln -s ../../profile.d/juniper-prompt.sh "$DESTDIR/etc/bash/bashrc.d/juniper-prompt.sh"
