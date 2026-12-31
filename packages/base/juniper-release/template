@@ -7,7 +7,7 @@ depends="juniper-base-files>=0.146_5"
 short_desc="Juniper release version"
 maintainer="Juniper Linux"
 license="CC-BY-4.0"
-homepage="https://github.com/kebbskykebab-design/juniper-linux"
+homepage="https://github.com/pepamdev/juniper-linux"
 
 do_install() {
 	install -Dm644 "$FILESDIR/version" "$DESTDIR/usr/share/juniper/version"

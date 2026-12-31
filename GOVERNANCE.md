@@ -1,6 +1,6 @@
 # Governance
 
-Josef (@kebbskykebab-design) is the owner and principal maintainer. The second
+Josef (@pepamdev) is the owner and principal maintainer. The second
 active developer is @spopslop1-debug, with ordinary Write access after accepting
 the invitation. Both developers may own subsystems, work independently on agreed
 tasks, propose architecture changes and review pull requests. Decisions

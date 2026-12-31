@@ -8,7 +8,7 @@ conflicts="juniper-desktop-xfce-0.1_3"
 short_desc="Five original CC BY photographs for Juniper Linux"
 maintainer="Juniper Linux"
 license="CC-BY-4.0"
-homepage="https://github.com/kebbskykebab-design/juniper-linux"
+homepage="https://github.com/pepamdev/juniper-linux"
 
 do_install() {
 	local image notice="$DESTDIR/usr/share/licenses/$pkgname"
